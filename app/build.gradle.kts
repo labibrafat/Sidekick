@@ -58,7 +58,10 @@ android {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.appcompat)
+    implementation(libs.material)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
@@ -71,6 +74,7 @@ dependencies {
     implementation(libs.androidx.palette)
     implementation(libs.reorderable)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(kotlin("reflect"))
     implementation(libs.gson)
 
     testImplementation(libs.junit)
