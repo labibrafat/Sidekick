@@ -1,0 +1,73 @@
+<resources>
+    <string name="app_name">Sidekick</string>
+    <string name="accessibility_service_description">Sidekick provides an edge companion dock, fluid gestures, and quick radial shortcuts across any app or screen.</string>
+
+    <string name="action_home">Home</string>
+    <string name="action_back">Back</string>
+    <string name="action_recents">Recents</string>
+    <string name="action_notifications">Notifications</string>
+    <string name="action_quick_settings">Quick Settings</string>
+    <string name="action_lock_screen">Lock Screen</string>
+    <string name="action_power_menu">Power Menu</string>
+    <string name="action_flashlight">Flashlight</string>
+    <string name="action_screenshot">Screenshot</string>
+    <string name="action_split_screen">Split Screen</string>
+    <string name="action_volume_panel">Volume Panel</string>
+    <string name="action_none">None</string>
+
+    <!-- General Settings -->
+    <string name="sidekick_enabled">Enable Sidekick</string>
+    <string name="sidekick_enabled_desc">Show the assistive edge pill &amp; radial shortcuts</string>
+    <string name="permissions_required">Permissions Required</string>
+    <string name="permission_accessibility">Accessibility Service</string>
+    <string name="permission_accessibility_desc">Enables system navigation shortcuts and lock screen</string>
+    <string name="permission_overlay">Display Over Other Apps</string>
+    <string name="permission_overlay_desc">Allows Sidekick to float over other apps and games</string>
+    <string name="permission_granted">Granted</string>
+    <string name="permission_grant">Grant</string>
+
+    <!-- Gestures & Pill -->
+    <string name="pill_style">Pill Style</string>
+    <string name="flick_to_select">Flick to Select</string>
+    <string name="flick_to_select_desc">Swipe inward from the pill or ball directly to a shortcut</string>
+    <string name="hold_to_move">Hold to Move</string>
+    <string name="hold_to_move_desc">Hold the ball before dragging to prevent accidental movement</string>
+    <string name="stick_to_edge">Stick to Edge &amp; Stash</string>
+    <string name="stick_to_edge_desc">Dock the ball into the edge pill after a period of inactivity</string>
+    <string name="haptics">Haptic Feedback</string>
+    <string name="haptics_desc">Vibrate during gestures, selection, and hold-to-move</string>
+
+    <!-- Theming -->
+    <string name="theming">Appearance &amp; Colors</string>
+    <string name="theme_dynamic">Dynamic</string>
+    <string name="theme_presets">Presets</string>
+    <string name="theme_custom">Custom</string>
+    <string name="ball_style">Ball Style</string>
+    <string name="connector_style">Connector Style</string>
+    <string name="high_contrast_border">High Contrast Border</string>
+
+    <string name="sidekick_color_mode_dynamic">Dynamic (Material You)</string>
+    <string name="sidekick_color_mode_preset">Preset Palettes</string>
+    <string name="sidekick_color_mode_custom">Custom Accent</string>
+
+    <string name="sidekick_style_classic">Classic</string>
+    <string name="sidekick_style_outline">Outline</string>
+    <string name="sidekick_style_squircle">Squircle</string>
+    <string name="sidekick_style_neon">Neon</string>
+    <string name="sidekick_style_minimal">Minimal</string>
+
+    <string name="sidekick_pill_style_miui">Xiaomi Arc</string>
+    <string name="sidekick_pill_style_miui_desc">Subtle curved arc hugging the bezel, inspired by MIUI / HyperOS</string>
+    <string name="sidekick_pill_style_ios">iOS Capsule</string>
+    <string name="sidekick_pill_style_ios_desc">Rounded floating vertical pill</string>
+    <string name="sidekick_pill_style_android">Android Bar</string>
+    <string name="sidekick_pill_style_android_desc">Native slim edge bar</string>
+    <string name="sidekick_pill_style_samsung">Samsung Edge</string>
+    <string name="sidekick_pill_style_samsung_desc">Curved edge tab with directional chevron</string>
+    <string name="sidekick_pill_style_oneplus">OnePlus Shelf</string>
+    <string name="sidekick_pill_style_oneplus_desc">Rounded slider tab with centered accent stripe</string>
+    <string name="sidekick_pill_style_nothing">Nothing Dot-Matrix</string>
+    <string name="sidekick_pill_style_nothing_desc">Industrial multi-dot glyph array</string>
+    <string name="sidekick_pill_style_dot">Minimal Squeeze</string>
+    <string name="sidekick_pill_style_dot_desc">Ultra-compact semi-circular dot</string>
+</resources>
