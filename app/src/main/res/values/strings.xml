@@ -470,7 +470,7 @@
     <string name="perm_accessibility_hub_disabled">Required for Quick Ball — tap to enable in Android Accessibility</string>
     <string name="perm_accessibility_open_btn">Open Settings</string>
     <string name="perm_restricted_settings_title">Allow Restricted Settings (App Info)</string>
-    <string name="perm_restricted_settings_desc">If Android 13+ blocks sideloaded Accessibility access, open App Info, tap the top-right menu, and select Allow restricted settings</string>
+    <string name="perm_restricted_settings_desc">On Android 13+, first tap Sidekick in Accessibility settings to trigger the block, then open App Info, tap the ⋮ menu, and select Allow restricted settings</string>
 
     <string name="about_title">About Sidekick</string>
     <string name="about_version_format">Version %1$s (Build %2$d)</string>
@@ -479,6 +479,6 @@
     <string name="about_github_desc">View source code, report bugs, or star labibrafat/Sidekick</string>
     <string name="about_releases_title">Check GitHub Releases</string>
     <string name="about_releases_desc">Opens latest APK releases in your browser (supports Obtainium)</string>
-    <string name="about_credits_title">Credits &amp; License</string>
-    <string name="about_credits_desc">MIT Licensed. Built upon sameerasw/essentials and inspired by chayanforyou/QuickBall.</string>
+    <string name="about_credits_title">Open Source License</string>
+    <string name="about_credits_desc">MIT Licensed • Built for fast, 100% offline one-handed navigation.</string>
 </resources>

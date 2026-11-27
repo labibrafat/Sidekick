@@ -13,6 +13,9 @@
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT License">
   </a>
+  <a href="https://github.com/labibrafat/Sidekick/releases/latest">
+    <img src="https://img.shields.io/github/v/release/labibrafat/Sidekick?label=Download%20Latest%20APK&logo=android&color=3DDC84" alt="Download Latest APK">
+  </a>
 </p>
 
 **Sidekick** puts one-handed system shortcuts, global navigation actions, and app launchers right at your thumb along the screen edge — rendered smoothly above any app via Android's Accessibility Overlay with **zero network permissions**.
@@ -63,8 +66,8 @@ Sidekick has **no `INTERNET` permission**, **no `REQUEST_INSTALL_PACKAGES` permi
 
 Sidekick requests only the Android permissions required for local assistive shortcuts:
 
-- **Accessibility Service (`SidekickService`)**: Required to display the non-modal Quick Ball overlay across apps, perform global actions (Back, Home, Recents, Screenshot, Lock Screen, Split Screen), and respect per-app auto-hide exclusions. Use the built-in **Accessibility Menu** card inside Sidekick to jump directly to Android Accessibility settings.
-- **Sideloaded APK on Android 13+?**: If Android greys out the Accessibility toggle under *Restricted settings*, tap **Allow Restricted Settings (App Info)** inside Sidekick -> tap the `⋮` top-right menu -> **Allow restricted settings**, then enable Sidekick in Accessibility.
+- **Accessibility Service (`SidekickService`)**: Required to display the non-modal Quick Ball overlay across apps, perform global actions (Back, Home, Recents, Screenshot, Lock Screen, Split Screen), and respect per-app auto-hide exclusions. Use the built-in **Accessibility Menu** card inside Sidekick to jump straight to Sidekick inside Android Accessibility settings.
+- **Sideloaded APK on Android 13–15+?**: First tap **Sidekick** inside Android Accessibility settings to trigger the *Restricted setting* prompt (otherwise the `⋮` three-dot menu in App Info will not appear). Then tap **Allow Restricted Settings (App Info)** inside Sidekick -> tap the `⋮` top-right menu -> **Allow restricted settings**, and enable Sidekick in Accessibility.
 - **Do Not Disturb / Camera / Vibration / Query Packages**: Used strictly locally for ringer/sound mode shortcuts, flashlight toggle, tactile haptics, and picking apps for app-launch slots.
 
 ---
