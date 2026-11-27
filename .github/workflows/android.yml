@@ -71,20 +71,22 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build Debug & Release APKs
-        run: ./gradlew assembleDebug assembleRelease
+      - name: Build Installable APK
+        run: ./gradlew assembleDebug
 
-      - name: Prepare release filenames
+      - name: Prepare release filename
         run: |
           TAG="${GITHUB_REF_NAME}"
           mkdir -p release-apks
-          cp app/build/outputs/apk/debug/app-debug.apk "release-apks/Sidekick-${TAG}-debug.apk"
-          if [ -f app/build/outputs/apk/release/app-release-unsigned.apk ]; then
-            cp app/build/outputs/apk/release/app-release-unsigned.apk "release-apks/Sidekick-${TAG}-release-unsigned.apk"
-          fi
+          cp app/build/outputs/apk/debug/app-debug.apk "release-apks/Sidekick-${TAG}.apk"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: release-apks/*.apk
-          generate_release_notes: true
+          name: Sidekick ${{ github.ref_name }}
+          body: |
+            Official release of **Sidekick** — a 100% offline, Material 3 floating assistive touch dock and radial Quick Ball for Android.
+
+            - Install `Sidekick-${{ github.ref_name }}.apk` directly on Android 8.0+ (API 26+).
+            - 100% offline: zero internet permissions or tracking.
