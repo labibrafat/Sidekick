@@ -3,8 +3,8 @@
  * License: MIT License
  *
  * Feature Module: Background Services & Handlers
- * File: QuickBallHandler.kt
- * Description: Background handler managing the Quick Ball floating overlay, gestures, and radial shortcuts.
+ * File: SidekickHandler.kt
+ * Description: Background handler managing the Sidekick floating overlay, gestures, and radial shortcuts.
  */
 
 package com.labibrafat.sidekick.services.handlers
@@ -52,11 +52,11 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-class QuickBallHandler(
+class SidekickHandler(
     private val service: AccessibilityService,
 ) {
     companion object {
-        private const val TAG = "QuickBallHandler"
+        private const val TAG = "SidekickHandler"
         private const val STASH_DELAY_MS = 2500L
         private const val EDGE_PADDING_DP = 4f
     }
@@ -300,7 +300,7 @@ class QuickBallHandler(
         var screenH = 0
 
         fabView = FloatTouchView(service).apply {
-            onRight = this@QuickBallHandler.isOnRight
+            onRight = this@SidekickHandler.isOnRight
             setExpanded(isExpanded, animate = false)
 
             listener = object : GestureListener {
@@ -600,7 +600,7 @@ class QuickBallHandler(
         val targetY = fabY + (fabSizePx - pillHeight) / 2
 
         val view = SideKickView(service).apply {
-            onRight = this@QuickBallHandler.isOnRight
+            onRight = this@SidekickHandler.isOnRight
             listener = object : GestureListener {
                 override fun onSingleTap() {
                     if (settings.isQuickBallHaptic()) {

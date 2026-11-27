@@ -22,7 +22,7 @@ import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.core.content.ContextCompat
-import com.labibrafat.sidekick.services.handlers.QuickBallHandler
+import com.labibrafat.sidekick.services.handlers.SidekickHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -33,14 +33,14 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class SidekickService : AccessibilityService() {
 
-    private val quickBallHandler by lazy { QuickBallHandler(this) }
+    private val sidekickHandler by lazy { SidekickHandler(this) }
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val mainHandler = Handler(Looper.getMainLooper())
     private val isResolvingPackage = AtomicBoolean(false)
     private var screenReceiver: BroadcastReceiver? = null
 
     private val unlockRecheckRunnable = Runnable {
-        quickBallHandler.updateState()
+        sidekickHandler.updateState()
     }
 
     class FlashlightController(private val context: Context) {
@@ -82,7 +82,7 @@ class SidekickService : AccessibilityService() {
             }
         }
         registerScreenReceiver()
-        quickBallHandler.init()
+        sidekickHandler.init()
     }
 
     private fun registerScreenReceiver() {
@@ -92,12 +92,12 @@ class SidekickService : AccessibilityService() {
                 when (intent?.action) {
                     Intent.ACTION_SCREEN_OFF -> {
                         mainHandler.removeCallbacks(unlockRecheckRunnable)
-                        quickBallHandler.onScreenOff()
+                        sidekickHandler.onScreenOff()
                     }
                     Intent.ACTION_SCREEN_ON,
                     Intent.ACTION_USER_PRESENT,
                     -> {
-                        quickBallHandler.updateState()
+                        sidekickHandler.updateState()
                         mainHandler.removeCallbacks(unlockRecheckRunnable)
                         mainHandler.postDelayed(unlockRecheckRunnable, 250L)
                     }
@@ -121,13 +121,13 @@ class SidekickService : AccessibilityService() {
         if (detectedPackage == null || detectedPackage == "android") {
             resolveActivePackageAsync()
         } else if (detectedPackage != packageName) {
-            quickBallHandler.onForegroundPackage(detectedPackage)
+            sidekickHandler.onForegroundPackage(detectedPackage)
         }
 
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
             event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED
         ) {
-            quickBallHandler.onWindowsChanged()
+            sidekickHandler.onWindowsChanged()
         }
     }
 
@@ -147,7 +147,7 @@ class SidekickService : AccessibilityService() {
                     }
                 }
                 if (!activePkg.isNullOrBlank() && activePkg != packageName) {
-                    quickBallHandler.onForegroundPackage(activePkg)
+                    sidekickHandler.onForegroundPackage(activePkg)
                 }
             } finally {
                 isResolvingPackage.set(false)
@@ -159,7 +159,7 @@ class SidekickService : AccessibilityService() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        quickBallHandler.onConfigurationChanged(newConfig)
+        sidekickHandler.onConfigurationChanged(newConfig)
     }
 
     override fun onDestroy() {
@@ -171,7 +171,7 @@ class SidekickService : AccessibilityService() {
             screenReceiver = null
         }
         serviceScope.cancel()
-        quickBallHandler.destroy()
+        sidekickHandler.destroy()
         if (instance === this) {
             instance = null
         }
@@ -179,7 +179,7 @@ class SidekickService : AccessibilityService() {
     }
 
     fun updateQuickBallState() {
-        quickBallHandler.updateState()
+        sidekickHandler.updateState()
     }
 
     companion object {
