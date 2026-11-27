@@ -204,7 +204,7 @@ class FloatTouchView @JvmOverloads constructor(
 
                 handler.removeCallbacks(holdToMoveRunnable)
                 if (settings.isQuickBallHoldToMoveEnabled() && !settings.isQuickBallLockPosition()) {
-                    val delay = settings.getQuickBallHoldToMoveDuration().coerceIn(1000L, 5000L)
+                    val delay = settings.getQuickBallHoldToMoveDuration().coerceIn(200L, 1200L)
                     handler.postDelayed(holdToMoveRunnable, delay)
                 }
                 return true

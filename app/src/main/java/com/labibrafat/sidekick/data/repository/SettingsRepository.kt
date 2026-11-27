@@ -240,8 +240,8 @@ class SettingsRepository(context: Context) {
     fun getQuickBallActionHudDuration(): Long = getLong(KEY_QUICK_BALL_ACTION_HUD_DURATION, 2000L)
     fun setQuickBallActionHudDuration(duration: Long) = putLong(KEY_QUICK_BALL_ACTION_HUD_DURATION, duration)
 
-    fun getQuickBallHoldToMoveDuration(): Long = getLong(KEY_QUICK_BALL_HOLD_TO_MOVE_DURATION, 2000L)
-    fun setQuickBallHoldToMoveDuration(duration: Long) = putLong(KEY_QUICK_BALL_HOLD_TO_MOVE_DURATION, duration)
+    fun getQuickBallHoldToMoveDuration(): Long = getLong(KEY_QUICK_BALL_HOLD_TO_MOVE_DURATION, 400L).coerceIn(200L, 1200L)
+    fun setQuickBallHoldToMoveDuration(duration: Long) = putLong(KEY_QUICK_BALL_HOLD_TO_MOVE_DURATION, duration.coerceIn(200L, 1200L))
 
     fun isQuickBallHoldToMoveEnabled(): Boolean = getBoolean(KEY_QUICK_BALL_HOLD_TO_MOVE_ENABLED, false)
     fun setQuickBallHoldToMoveEnabled(enabled: Boolean) = putBoolean(KEY_QUICK_BALL_HOLD_TO_MOVE_ENABLED, enabled)

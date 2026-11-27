@@ -281,7 +281,7 @@
     <string name="quick_ball_action_hud_desc">Show a floating semi-transparent pill at top of screen on action execution</string>
     <string name="quick_ball_action_hud_duration_title">Pop-up Display Duration</string>
     <string name="quick_ball_hold_to_move_duration_title">Hold-to-Move Delay</string>
-    <string name="quick_ball_hold_to_move_duration_desc">Hold duration on the floating ball before free drag repositioning engages</string>
+    <string name="quick_ball_hold_to_move_duration_desc">Hold duration on the ball or center × button before drag engages (0.2s–1.2s)</string>
     <string name="quick_ball_gesture_double_tap">Double Tap</string>
     <string name="quick_ball_gesture_triple_tap">Triple Tap</string>
     <string name="quick_ball_gesture_long_press">Long Press</string>
@@ -457,7 +457,7 @@
     <string name="app_theme_pitch_black_desc">Use pure black surfaces in dark mode</string>
 
     <string name="quick_ball_hold_to_move_title">Hold to Drag &amp; Reposition</string>
-    <string name="quick_ball_hold_to_move_desc">Allow dragging the floating ball to move it along screen edges after holding</string>
+    <string name="quick_ball_hold_to_move_desc">Hold the floating ball or center × button (when shortcuts are open) to drag and reposition along screen edges</string>
     <string name="quick_ball_pill_edge_offset_title">Edge Distance</string>
     <string name="quick_ball_pill_edge_offset_desc">How far inward from the screen bezel the pill renders</string>
     <string name="quick_ball_launch_haptic_title">Shortcut Launch Haptic</string>

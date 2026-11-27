@@ -730,6 +730,11 @@ class SidekickHandler(
         val slotCount = settings.getQuickBallSlotCount()
         val actionList = (1..slotCount).map { settings.getQuickBallSlotAction(it) }
 
+        var dragOriginX = 0
+        var dragOriginY = 0
+        var dragScreenW = screenWidth
+        var dragScreenH = screenHeight
+
         menuView = FloatPanelView(
             context = service,
             fabX = localFabX,
@@ -746,13 +751,46 @@ class SidekickHandler(
                 if (keyguardManager?.isKeyguardLocked == true) {
                     stashFab(animated = false)
                 } else if (pillView == null) {
-                    val minDelay = if (settings.isQuickBallHoldToMoveEnabled()) 1500L else null
+                    val minDelay = if (settings.isQuickBallHoldToMoveEnabled()) 3000L else null
                     resetInactivityTimer(minDelayMs = minDelay)
                 }
             },
             onActionClicked = { action ->
                 collapseMenu()
                 executeAction(action)
+            },
+            onCenterHoldMoveStart = {
+                stopInactivityTimer()
+                fabAnimator?.cancel()
+                isExpanded = false
+                isDragging = true
+                isStashed = false
+                isStashing = false
+                preImeFabY = null
+                dragOriginX = fabX
+                dragOriginY = fabY
+                val (sw, sh) = getScreenDimensions()
+                dragScreenW = sw
+                dragScreenH = sh
+                fabView?.setExpanded(false, animate = true)
+                fabView?.animate()?.scaleX(0.92f)?.scaleY(0.92f)?.alpha(0.9f)?.setDuration(150L)?.start()
+            },
+            onCenterDragMove = { dx, dy ->
+                fabX = (dragOriginX + dx).roundToInt().coerceIn(0, dragScreenW - fabSizePx)
+                fabY = (dragOriginY + dy).roundToInt().coerceIn(topBoundary, dragScreenH - fabSizePx - bottomBoundary)
+                fabParams?.let { params ->
+                    params.x = fabX
+                    params.y = fabY
+                    fabView?.let { updateViewLayoutSafe(it, params) }
+                }
+            },
+            onCenterDragEnd = {
+                isDragging = false
+                fabView?.animate()?.scaleX(1f)?.scaleY(1f)?.alpha(1.0f)?.setDuration(160L)?.start()
+                removeMenuWindow()
+                if (!isStashing) {
+                    snapToEdge()
+                }
             },
         )
 

@@ -22,8 +22,11 @@ import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.view.WindowManager
@@ -52,6 +55,9 @@ class FloatPanelView(
     private val onDismiss: () -> Unit,
     private val onDismissFinished: () -> Unit,
     private val onActionClicked: (Action) -> Unit,
+    private val onCenterHoldMoveStart: () -> Unit = {},
+    private val onCenterDragMove: (dx: Float, dy: Float) -> Unit = { _, _ -> },
+    private val onCenterDragEnd: () -> Unit = {},
 ) : ViewGroup(context) {
 
     companion object {
@@ -98,6 +104,45 @@ class FloatPanelView(
     var isFlickMode: Boolean = false
     private var currentHoveredIndex: Int = -1
 
+    private val holdHandler = Handler(Looper.getMainLooper())
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
+    private var downRawX = 0f
+    private var downRawY = 0f
+    private var dragStartRawX = 0f
+    private var dragStartRawY = 0f
+    private var isCenterHoldPending = false
+    private var isCenterHoldActive = false
+
+    private val centerHoldRunnable =
+        Runnable {
+            if (!isCollapsing && !isFlickMode && isAttachedToWindow) {
+                isCenterHoldPending = false
+                isCenterHoldActive = true
+                isCollapsing = true
+                hasDismissed = true
+                dragStartRawX = downRawX
+                dragStartRawY = downRawY
+                clearHover()
+                if (settings.isQuickBallHaptic()) {
+                    IslandHaptics.thresholdReached(context)
+                }
+                itemViews.forEachIndexed { index, itemView ->
+                    val (offsetX, offsetY) = itemOffsets[index]
+                    itemView.animate()
+                        .translationX(-offsetX)
+                        .translationY(-offsetY)
+                        .scaleX(0f)
+                        .scaleY(0f)
+                        .alpha(0f)
+                        .setDuration(130L)
+                        .setInterpolator(DECELERATE)
+                        .setUpdateListener { invalidate() }
+                        .start()
+                }
+                onCenterHoldMoveStart()
+            }
+        }
+
     init {
         clipChildren = false
         clipToPadding = false
@@ -118,6 +163,19 @@ class FloatPanelView(
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                val distFromCenter = hypot(event.x - fabCenterX, event.y - fabCenterY)
+                if (!isFlickMode && !isCollapsing && distFromCenter <= halfFab * 1.15f &&
+                    settings.isQuickBallHoldToMoveEnabled() && !settings.isQuickBallLockPosition()
+                ) {
+                    downRawX = event.rawX
+                    downRawY = event.rawY
+                    isCenterHoldPending = true
+                    isCenterHoldActive = false
+                    holdHandler.removeCallbacks(centerHoldRunnable)
+                    val holdDelay = settings.getQuickBallHoldToMoveDuration().coerceIn(200L, 1200L)
+                    holdHandler.postDelayed(centerHoldRunnable, holdDelay)
+                }
+
                 val hovered = findHoveredItemIndex(event.x, event.y)
                 if (hovered != -1) {
                     updateHover(event.x, event.y)
@@ -127,6 +185,22 @@ class FloatPanelView(
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
+                if (isCenterHoldActive) {
+                    onCenterDragMove(event.rawX - dragStartRawX, event.rawY - dragStartRawY)
+                    return true
+                }
+                if (isCenterHoldPending) {
+                    val moveDist = hypot(event.rawX - downRawX, event.rawY - downRawY)
+                    if (moveDist > maxOf(touchSlop * 2f, halfFab * 0.55f)) {
+                        isCenterHoldPending = false
+                        holdHandler.removeCallbacks(centerHoldRunnable)
+                    } else {
+                        // Keep latest finger anchor while holding still on the X button
+                        downRawX = event.rawX
+                        downRawY = event.rawY
+                    }
+                }
+
                 val hovered = findHoveredItemIndex(event.x, event.y)
                 if (hovered != -1) {
                     updateHover(event.x, event.y)
@@ -136,13 +210,34 @@ class FloatPanelView(
                 return true
             }
             MotionEvent.ACTION_UP -> {
+                holdHandler.removeCallbacks(centerHoldRunnable)
+                isCenterHoldPending = false
+                if (isCenterHoldActive) {
+                    isCenterHoldActive = false
+                    onCenterDragEnd()
+                    return true
+                }
                 if (!handleRelease()) {
                     onDismiss()
                 }
                 return true
             }
-            MotionEvent.ACTION_OUTSIDE,
+            MotionEvent.ACTION_OUTSIDE -> {
+                if (isCenterHoldActive) return true
+                holdHandler.removeCallbacks(centerHoldRunnable)
+                isCenterHoldPending = false
+                clearHover()
+                onDismiss()
+                return true
+            }
             MotionEvent.ACTION_CANCEL -> {
+                holdHandler.removeCallbacks(centerHoldRunnable)
+                isCenterHoldPending = false
+                if (isCenterHoldActive) {
+                    isCenterHoldActive = false
+                    onCenterDragEnd()
+                    return true
+                }
                 clearHover()
                 onDismiss()
                 return true
@@ -613,6 +708,9 @@ class FloatPanelView(
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
+        holdHandler.removeCallbacks(centerHoldRunnable)
+        isCenterHoldPending = false
+        isCenterHoldActive = false
         itemViews.forEach { it.animate().cancel() }
     }
 }
