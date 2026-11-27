@@ -105,7 +105,7 @@
     <string name="perm_install_packages_title">Install Unknown Apps</string>
     <string name="perm_install_packages_desc">Required to automatically download and install application updates.</string>
     <string name="perm_accessibility_desc_remap">Required to intercept hardware button events</string>
-    <string name="perm_accessibility_desc_essentials_on_display">Required to intercept volume key events while the screen is off to trigger the Essentials On Display overlay.</string>
+    <string name="perm_accessibility_desc_essentials_on_display">Required to intercept volume key events while the screen is off to trigger the Screen Off Display overlay.</string>
     <string name="perm_accessibility_desc_duo">Required to display the ambient indicator overlay around the camera cutout.</string>
     <string name="perm_accessibility_desc_night_light">Needed to monitor foreground applications.</string>
     <string name="perm_write_secure_title">Write Secure Settings</string>
@@ -174,7 +174,7 @@
     <string name="diy_action_circle_to_search">Circle to Search</string>
     <string name="diy_action_pin_app">Pin Foreground App</string>
     <string name="diy_action_split_screen">Toggle Split Screen</string>
-    <string name="diy_action_sometimes_essentials">Sometimes Essential</string>
+    <string name="diy_action_sometimes_essentials">Sidekick Utility</string>
     <string name="diy_action_freeze_tag">Freeze by Tags</string>
     <string name="diy_action_open_app">Open App</string>
     <string name="diy_action_duo_turnon">Turn On Duo</string>
@@ -208,25 +208,25 @@
 
     <string name="diy_action_back_gesture_off">Turn Off Back Gesture</string>
     <string name="diy_action_back_gesture_on">Turn On Back Gesture</string>
-    <string name="perm_external_control_label">control Essentials features</string>
-    <string name="perm_external_control_desc">read, update and control Essentials features and settings</string>
+    <string name="perm_external_control_label">control Sidekick features</string>
+    <string name="perm_external_control_desc">read, update and control Sidekick features and settings</string>
     <string name="perm_storage_title">All files access</string>
-    <string name="perm_storage_desc">To read your current wallpaper which is not accessible with regular privileges, Essentials needs external storage permissions.</string>
+    <string name="perm_storage_desc">To read your current wallpaper which is not accessible with regular privileges, Sidekick needs external storage permissions.</string>
 
     
     <string name="perm_all_files_title">All files access</string>
-    <string name="perm_all_files_desc">Allows Essentials to index and search documents, audio, and downloaded files on your device.</string>
+    <string name="perm_all_files_desc">Allows Sidekick to index and search documents, audio, and downloaded files on your device.</string>
     <string name="perm_contacts_title">Contacts permission</string>
-    <string name="perm_contacts_desc">To show contacts in Pixel Search results, Essentials needs permission to read your contacts.</string>
+    <string name="perm_contacts_desc">To show contacts in search results, Sidekick needs permission to read your contacts.</string>
     <string name="perm_files_media_title">Files &amp; media permission</string>
-    <string name="perm_files_media_desc">To search and display photos, videos, audio, and documents in Pixel Search results, Essentials needs permission to access files and media.</string>
+    <string name="perm_files_media_desc">To search and display photos, videos, audio, and documents, Sidekick needs permission to access files and media.</string>
     <string name="perm_calendar_title">Calendar</string>
     <string name="perm_calendar_desc">Required to display events in Glance widgets and complications.</string>
     <string name="perm_local_network_title">Local network access</string>
-    <string name="perm_local_network_desc">Android 17 blocks apps from talking to devices on your Wi-Fi network unless you allow it. Essentials needs this to work with your watch over the local network.</string>
+    <string name="perm_local_network_desc">Android 17 blocks apps from talking to devices on your Wi-Fi network unless you allow it. Sidekick needs this to work with your watch over the local network.</string>
     <string name="perm_bubbles_title">Floating Bubbles</string>
     <string name="perm_sensitive_notifications_title">Read sensitive notifications</string>
-    <string name="perm_sensitive_notifications_desc">Android hides one-time codes from notification listeners. Essentials needs this access to show codes on the island.</string>
+    <string name="perm_sensitive_notifications_desc">Android hides one-time codes from notification listeners. Sidekick needs this access to show codes on the island.</string>
     <string name="perm_sensitive_notifications_instructions">Grant it with Shizuku or root, or run the command over ADB.</string>
     <string name="perm_bubbles_desc">Allow web previews to open in floating conversation bubbles above other apps</string>
     <string name="perm_bubbles_instructions">Set to "All conversations can bubble" in app notification settings, or grant via Shizuku / Root.</string>
@@ -409,7 +409,7 @@
     <string name="diy_category_apps">Apps</string>
     <string name="diy_category_connectivity">Connectivity &amp; Network</string>
     <string name="diy_category_display">Display &amp; Screen</string>
-    <string name="diy_category_essentials">Essentials Tweaks</string>
+    <string name="diy_category_essentials">Sidekick Tweaks</string>
     <string name="diy_category_pixel_shortcuts">Pixel shortcuts</string>
     <string name="diy_category_sound_media">Sound &amp; Media</string>
     <string name="diy_category_system">System</string>
@@ -464,4 +464,21 @@
     <string name="quick_ball_launch_haptic_none">None</string>
     <string name="quick_ball_launch_haptic_single">Single</string>
     <string name="quick_ball_launch_haptic_double">Double</string>
+
+    <string name="perm_accessibility_hub_title">Accessibility Menu</string>
+    <string name="perm_accessibility_hub_enabled">Active — tap to open Android Accessibility settings</string>
+    <string name="perm_accessibility_hub_disabled">Required for Quick Ball — tap to enable in Android Accessibility</string>
+    <string name="perm_accessibility_open_btn">Open Settings</string>
+    <string name="perm_restricted_settings_title">Allow Restricted Settings (App Info)</string>
+    <string name="perm_restricted_settings_desc">If Android 13+ blocks sideloaded Accessibility access, open App Info, tap the top-right menu, and select Allow restricted settings</string>
+
+    <string name="about_title">About Sidekick</string>
+    <string name="about_version_format">Version %1$s (Build %2$d)</string>
+    <string name="about_offline_badge">100% Offline • No Internet Permission</string>
+    <string name="about_github_title">GitHub Repository</string>
+    <string name="about_github_desc">View source code, report bugs, or star labibrafat/Sidekick</string>
+    <string name="about_releases_title">Check GitHub Releases</string>
+    <string name="about_releases_desc">Opens latest APK releases in your browser (supports Obtainium)</string>
+    <string name="about_credits_title">Credits &amp; License</string>
+    <string name="about_credits_desc">MIT Licensed. Built upon sameerasw/essentials and inspired by chayanforyou/QuickBall.</string>
 </resources>

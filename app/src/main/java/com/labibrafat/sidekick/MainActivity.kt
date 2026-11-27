@@ -41,7 +41,10 @@ import androidx.core.view.WindowCompat
 import com.labibrafat.sidekick.ui.core.cards.IconToggleItem
 import com.labibrafat.sidekick.ui.core.containers.RoundedCardContainer
 import com.labibrafat.sidekick.ui.core.pickers.SegmentedPicker
+import com.labibrafat.sidekick.ui.core.sheets.AboutBottomSheet
 import com.labibrafat.sidekick.ui.core.sheets.EssentialsBottomSheet
+import com.labibrafat.sidekick.ui.core.sheets.SIDEKICK_GITHUB_URL
+import com.labibrafat.sidekick.ui.core.sheets.openExternalUrl
 import com.labibrafat.sidekick.ui.features.system.QuickBallSettingsUI
 import com.labibrafat.sidekick.ui.features.system.QuickBallSubMenu
 import com.labibrafat.sidekick.ui.theme.SidekickTheme
@@ -81,6 +84,13 @@ class MainActivity : ComponentActivity() {
 
                 var activeSubMenu by remember { mutableStateOf<QuickBallSubMenu?>(null) }
                 var showThemeSheet by remember { mutableStateOf(false) }
+                var showAboutSheet by remember { mutableStateOf(false) }
+
+                if (showAboutSheet) {
+                    AboutBottomSheet(
+                        onDismissRequest = { showAboutSheet = false },
+                    )
+                }
 
                 if (showThemeSheet) {
                     EssentialsBottomSheet(
@@ -221,6 +231,34 @@ class MainActivity : ComponentActivity() {
                         IconButton(
                             onClick = {
                                 HapticUtil.performUIHaptic(view)
+                                openExternalUrl(view.context, SIDEKICK_GITHUB_URL)
+                            },
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_github_24),
+                                contentDescription = stringResource(R.string.about_github_title),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(21.dp),
+                            )
+                        }
+
+                        IconButton(
+                            onClick = {
+                                HapticUtil.performUIHaptic(view)
+                                showAboutSheet = true
+                            },
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.rounded_info_24),
+                                contentDescription = stringResource(R.string.about_title),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+
+                        IconButton(
+                            onClick = {
+                                HapticUtil.performUIHaptic(view)
                                 showThemeSheet = true
                             },
                         ) {
@@ -237,6 +275,7 @@ class MainActivity : ComponentActivity() {
                         viewModel = viewModel,
                         activeSubMenu = activeSubMenu,
                         onSubMenuChange = { activeSubMenu = it },
+                        onOpenAbout = { showAboutSheet = true },
                         modifier = Modifier.weight(1f),
                     )
                 }

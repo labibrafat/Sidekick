@@ -9,7 +9,6 @@
 
 package com.labibrafat.sidekick.ui.core.sheets
 
-import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -20,11 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,13 +30,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.labibrafat.sidekick.R
-import com.labibrafat.sidekick.MainActivity
 import com.labibrafat.sidekick.ui.components.buttons.ListExpandToggleButton
 import com.labibrafat.sidekick.ui.core.cards.PermissionCard
 import com.labibrafat.sidekick.ui.core.containers.RoundedCardContainer
@@ -71,7 +63,6 @@ fun PermissionsBottomSheet(
     permissions: List<PermissionItem>,
     onHelpClick: () -> Unit = {},
 ) {
-    val context = LocalContext.current
     val view = LocalView.current
     var showGranted by remember { mutableStateOf(false) }
 
@@ -102,38 +93,6 @@ fun PermissionsBottomSheet(
                 Text(
                     text = stringResource(R.string.settings_section_permissions),
                     style = MaterialTheme.typography.titleLarge,
-                )
-
-                AssistChip(
-                    onClick = {
-                        HapticUtil.performUIHaptic(view)
-                        onDismissRequest()
-                        val intent =
-                            Intent(context, MainActivity::class.java).apply {
-                                putExtra("expand_permissions", true)
-                            }
-                        context.startActivity(intent)
-                    },
-                    label = {
-                        Text(
-                            text = stringResource(R.string.action_view_all),
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    },
-                    trailingIcon = {
-                        Icon(
-                            painter = painterResource(R.drawable.rounded_chevron_right_24),
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    },
-                    colors =
-                        AssistChipDefaults.assistChipColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            labelColor = MaterialTheme.colorScheme.onSurface,
-                            trailingIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                    border = AssistChipDefaults.assistChipBorder(true),
                 )
             }
 

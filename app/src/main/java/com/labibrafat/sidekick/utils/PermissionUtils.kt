@@ -506,6 +506,28 @@ object PermissionUtils {
     }
 
     /**
+     * Opens the system App Info page for Sidekick (useful for enabling "Allow restricted settings"
+     * on Android 13+ when sideloaded before granting Accessibility Service access).
+     */
+    fun openAppDetailsSettings(context: Context) {
+        try {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", context.packageName, null)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        } catch (_: Exception) {
+            try {
+                val intent = Intent(Settings.ACTION_SETTINGS).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(intent)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    /**
      * Executes the is post notifications enabled operation.
      *
      * @param context [Context] Target context.

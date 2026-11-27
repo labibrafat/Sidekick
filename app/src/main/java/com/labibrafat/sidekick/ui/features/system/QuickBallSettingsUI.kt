@@ -163,6 +163,7 @@ fun QuickBallSettingsUI(
     highlightSetting: String? = null,
     activeSubMenu: QuickBallSubMenu? = null,
     onSubMenuChange: (QuickBallSubMenu?) -> Unit = {},
+    onOpenAbout: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -646,6 +647,82 @@ fun QuickBallSettingsUI(
                     modifier = Modifier.highlight(highlightSetting == "quick_ball_enabled"),
                 )
 
+                // Direct Accessibility Menu & Sideload Restricted Settings Helper
+                RoundedCardContainer(
+                    spacing = 2.dp,
+                    cornerRadius = 24.dp,
+                ) {
+                    FeatureCard(
+                        title = stringResource(R.string.perm_accessibility_hub_title),
+                        description = stringResource(
+                            if (isAccessibilityEnabled) {
+                                R.string.perm_accessibility_hub_enabled
+                            } else {
+                                R.string.perm_accessibility_hub_disabled
+                            },
+                        ),
+                        iconRes = R.drawable.rounded_accessibility_new_24,
+                        isEnabled = isAccessibilityEnabled,
+                        showToggle = false,
+                        onToggle = {},
+                        onClick = {
+                            HapticUtil.performUIHaptic(view)
+                            PermissionUtils.openAccessibilitySettings(context)
+                        },
+                        customTrailingContent = {
+                            Surface(
+                                color = if (isAccessibilityEnabled) {
+                                    MaterialTheme.colorScheme.secondaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.errorContainer
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        if (isAccessibilityEnabled) {
+                                            R.string.label_enabled
+                                        } else {
+                                            R.string.perm_accessibility_open_btn
+                                        },
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Medium,
+                                    color = if (isAccessibilityEnabled) {
+                                        MaterialTheme.colorScheme.onSecondaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onErrorContainer
+                                    },
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                )
+                            }
+                        },
+                    )
+
+                    if (!isAccessibilityEnabled) {
+                        FeatureCard(
+                            title = stringResource(R.string.perm_restricted_settings_title),
+                            description = stringResource(R.string.perm_restricted_settings_desc),
+                            iconRes = R.drawable.rounded_settings_24,
+                            isEnabled = false,
+                            showToggle = false,
+                            onToggle = {},
+                            onClick = {
+                                HapticUtil.performUIHaptic(view)
+                                PermissionUtils.openAppDetailsSettings(context)
+                            },
+                            customTrailingContent = {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.rounded_open_in_new_24),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            },
+                        )
+                    }
+                }
+
                 AnimatedVisibility(
                     visible = isEnabled,
                     enter = expandVertically(),
@@ -760,6 +837,41 @@ fun QuickBallSettingsUI(
                             }
                         }
                     }
+                }
+
+                // Compact Version & About Entry
+                val (versionName, versionCode) = remember(context) {
+                    com.labibrafat.sidekick.ui.core.sheets.getAppVersionInfo(context)
+                }
+                RoundedCardContainer(
+                    spacing = 2.dp,
+                    cornerRadius = 24.dp,
+                ) {
+                    FeatureCard(
+                        title = stringResource(R.string.about_title),
+                        description = stringResource(R.string.about_version_format, versionName, versionCode),
+                        iconRes = R.drawable.rounded_info_24,
+                        isEnabled = true,
+                        showToggle = false,
+                        onToggle = {},
+                        onClick = {
+                            HapticUtil.performUIHaptic(view)
+                            onOpenAbout()
+                        },
+                        customTrailingContent = {
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Text(
+                                    text = "v$versionName",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                )
+                            }
+                        },
+                    )
                 }
             }
         } else {
