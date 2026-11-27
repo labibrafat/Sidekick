@@ -647,59 +647,43 @@ fun QuickBallSettingsUI(
                     modifier = Modifier.highlight(highlightSetting == "quick_ball_enabled"),
                 )
 
-                // Direct Accessibility Menu & Sideload Restricted Settings Helper
-                RoundedCardContainer(
-                    spacing = 2.dp,
-                    cornerRadius = 24.dp,
+                // Accessibility setup card — shown only when Accessibility Service is not yet granted
+                AnimatedVisibility(
+                    visible = !isAccessibilityEnabled,
+                    enter = expandVertically(),
+                    exit = shrinkVertically(),
                 ) {
-                    FeatureCard(
-                        title = stringResource(R.string.perm_accessibility_hub_title),
-                        description = stringResource(
-                            if (isAccessibilityEnabled) {
-                                R.string.perm_accessibility_hub_enabled
-                            } else {
-                                R.string.perm_accessibility_hub_disabled
+                    RoundedCardContainer(
+                        spacing = 2.dp,
+                        cornerRadius = 24.dp,
+                    ) {
+                        FeatureCard(
+                            title = stringResource(R.string.perm_accessibility_hub_title),
+                            description = stringResource(R.string.perm_accessibility_hub_disabled),
+                            iconRes = R.drawable.rounded_accessibility_new_24,
+                            isEnabled = false,
+                            showToggle = false,
+                            onToggle = {},
+                            onClick = {
+                                HapticUtil.performUIHaptic(view)
+                                PermissionUtils.openAccessibilitySettings(context)
                             },
-                        ),
-                        iconRes = R.drawable.rounded_accessibility_new_24,
-                        isEnabled = isAccessibilityEnabled,
-                        showToggle = false,
-                        onToggle = {},
-                        onClick = {
-                            HapticUtil.performUIHaptic(view)
-                            PermissionUtils.openAccessibilitySettings(context)
-                        },
-                        customTrailingContent = {
-                            Surface(
-                                color = if (isAccessibilityEnabled) {
-                                    MaterialTheme.colorScheme.secondaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.errorContainer
-                                },
-                                shape = RoundedCornerShape(12.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(
-                                        if (isAccessibilityEnabled) {
-                                            R.string.label_enabled
-                                        } else {
-                                            R.string.perm_accessibility_open_btn
-                                        },
-                                    ),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Medium,
-                                    color = if (isAccessibilityEnabled) {
-                                        MaterialTheme.colorScheme.onSecondaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onErrorContainer
-                                    },
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                )
-                            }
-                        },
-                    )
+                            customTrailingContent = {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.errorContainer,
+                                    shape = RoundedCornerShape(12.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.perm_accessibility_open_btn),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    )
+                                }
+                            },
+                        )
 
-                    if (!isAccessibilityEnabled) {
                         FeatureCard(
                             title = stringResource(R.string.perm_restricted_settings_title),
                             description = stringResource(R.string.perm_restricted_settings_desc),

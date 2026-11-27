@@ -19,6 +19,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.graphics.Point
+import android.graphics.Rect
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -27,6 +28,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityWindowInfo
 import android.view.animation.PathInterpolator
 import androidx.core.content.getSystemService
 import com.labibrafat.sidekick.data.repository.SettingsRepository
@@ -85,6 +87,7 @@ class QuickBallHandler(
     private var isOnRight = true
     private var fabX = 0
     private var fabY = 0
+    private var preImeFabY: Int? = null
 
     // Lifecycle & Movement State
     private var isExpanded = false
@@ -92,6 +95,7 @@ class QuickBallHandler(
     private var isStashed = false
     private var isStashing = false
     private var fabAnimator: ValueAnimator? = null
+    private var imeAnimator: ValueAnimator? = null
     private var lastForegroundPackage = ""
 
     private val stashRunnable = Runnable { stashFab(animated = true) }
@@ -150,6 +154,7 @@ class QuickBallHandler(
 
     fun onWindowsChanged() {
         refreshBallVisibility()
+        adjustPositionForKeyboard()
     }
 
     fun destroy() {
@@ -157,6 +162,9 @@ class QuickBallHandler(
         QuickBallHud.dismiss()
         fabAnimator?.cancel()
         fabAnimator = null
+        imeAnimator?.cancel()
+        imeAnimator = null
+        preImeFabY = null
         stopInactivityTimer()
         removeMenuWindow()
         removePillWindow()
@@ -247,6 +255,9 @@ class QuickBallHandler(
     private fun hideAll() {
         fabAnimator?.cancel()
         fabAnimator = null
+        imeAnimator?.cancel()
+        imeAnimator = null
+        preImeFabY = null
         stopInactivityTimer()
         removeMenuWindow()
         removePillWindow()
@@ -403,6 +414,7 @@ class QuickBallHandler(
     }
 
     private fun snapToEdge() {
+        preImeFabY = null
         val (screenWidth, screenHeight) = getScreenDimensions()
         val isLandscape = service.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         isOnRight = (fabX + fabSizePx / 2) > screenWidth / 2
@@ -642,6 +654,7 @@ class QuickBallHandler(
         if (addViewSafe(view, params)) {
             pillView = view
             pillParams = params
+            adjustPositionForKeyboard(animated = false)
         } else {
             pillView = null
             pillParams = null
@@ -921,6 +934,9 @@ class QuickBallHandler(
     }
 
     private fun recalculatePosition() {
+        preImeFabY = null
+        imeAnimator?.cancel()
+        imeAnimator = null
         val (screenWidth, screenHeight) = getScreenDimensions()
         val isLandscape = service.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         isOnRight = if (isLandscape) {
@@ -938,6 +954,7 @@ class QuickBallHandler(
 
         if (isStashed || isStashing) {
             updatePillAppearance()
+            adjustPositionForKeyboard(animated = false)
             return
         }
 
@@ -947,6 +964,98 @@ class QuickBallHandler(
             params.x = fabX
             params.y = fabY
             fabView?.let { updateViewLayoutSafe(it, params) }
+        }
+        adjustPositionForKeyboard(animated = false)
+    }
+
+    /**
+     * Returns the top screen Y coordinate of an active soft keyboard window, or null when hidden.
+     */
+    private fun computeKeyboardTopPx(screenHeight: Int): Int? {
+        val minKeyboardHeight = (60f * density).roundToInt()
+        val windowsList = runCatching { service.windows }.getOrNull() ?: return null
+        val rect = Rect()
+        var bestTop: Int? = null
+        for (window in windowsList) {
+            if (window.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
+                window.getBoundsInScreen(rect)
+                if (rect.height() >= minKeyboardHeight && rect.top > 0 && rect.top < screenHeight) {
+                    bestTop = if (bestTop == null) rect.top else minOf(bestTop, rect.top)
+                }
+            }
+        }
+        return bestTop
+    }
+
+    /**
+     * Smoothly lifts the Quick Ball / edge pill above any open keyboard and restores the saved Y
+     * position once the keyboard closes.
+     */
+    private fun adjustPositionForKeyboard(animated: Boolean = true) {
+        if (!settings.isQuickBallEnabled() || isDragging || isExpanded) return
+        if (fabView == null && pillView == null) return
+
+        val (_, screenHeight) = getScreenDimensions()
+        if (screenHeight <= 0) return
+
+        val keyboardTopPx = computeKeyboardTopPx(screenHeight)
+        val pillHeight = (settings.getQuickBallPillHeight() * density).roundToInt()
+        val maxBottomFromFabY = maxOf(fabSizePx, (fabSizePx + pillHeight) / 2)
+        val clearancePx = (16f * density).roundToInt()
+        val maxNormalY = (screenHeight - fabSizePx - bottomBoundary).coerceAtLeast(topBoundary)
+
+        if (keyboardTopPx != null) {
+            val maxAllowedFabY = (keyboardTopPx - maxBottomFromFabY - clearancePx)
+                .coerceAtLeast(topBoundary)
+            val baselineY = preImeFabY ?: fabY
+            if (baselineY > maxAllowedFabY) {
+                if (preImeFabY == null) {
+                    preImeFabY = fabY
+                }
+                animateOverlayY(maxAllowedFabY, animated)
+            } else if (preImeFabY != null) {
+                val restoreY = baselineY.coerceIn(topBoundary, maxNormalY)
+                preImeFabY = null
+                animateOverlayY(restoreY, animated)
+            }
+        } else if (preImeFabY != null) {
+            val restoreY = preImeFabY!!.coerceIn(topBoundary, maxNormalY)
+            preImeFabY = null
+            animateOverlayY(restoreY, animated)
+        }
+    }
+
+    private fun animateOverlayY(targetY: Int, animated: Boolean) {
+        if (abs(targetY - fabY) <= 2) {
+            applyOverlayY(targetY)
+            return
+        }
+        imeAnimator?.cancel()
+        if (!animated) {
+            applyOverlayY(targetY)
+            return
+        }
+        val animator = ValueAnimator.ofInt(fabY, targetY).apply {
+            duration = 200L
+            interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
+            addUpdateListener { anim ->
+                applyOverlayY(anim.animatedValue as Int)
+            }
+        }
+        imeAnimator = animator
+        animator.start()
+    }
+
+    private fun applyOverlayY(newY: Int) {
+        fabY = newY
+        fabParams?.let { params ->
+            params.y = newY
+            fabView?.let { if (!isStashed && !isStashing) updateViewLayoutSafe(it, params) }
+        }
+        pillParams?.let { params ->
+            val pillHeight = (settings.getQuickBallPillHeight() * density).roundToInt()
+            params.y = newY + (fabSizePx - pillHeight) / 2
+            pillView?.let { updateViewLayoutSafe(it, params) }
         }
     }
 
