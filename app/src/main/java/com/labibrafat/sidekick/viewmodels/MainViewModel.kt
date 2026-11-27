@@ -10,6 +10,7 @@
 package com.labibrafat.sidekick.viewmodels
 
 import android.app.Application
+import android.content.SharedPreferences
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -23,6 +24,26 @@ import com.labibrafat.sidekick.utils.PermissionUtils
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     val settingsRepository = SettingsRepository(application)
+
+    private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        when (key) {
+            SettingsRepository.KEY_QUICK_BALL_POSITION_SIDE -> {
+                quickBallPositionSide.intValue = settingsRepository.getQuickBallPositionSide()
+            }
+            SettingsRepository.KEY_QUICK_BALL_LANDSCAPE_POSITION_SIDE -> {
+                quickBallLandscapePositionSide.intValue = settingsRepository.getQuickBallLandscapePositionSide()
+            }
+        }
+    }
+
+    init {
+        settingsRepository.prefs.registerOnSharedPreferenceChangeListener(prefsListener)
+    }
+
+    override fun onCleared() {
+        settingsRepository.prefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
+        super.onCleared()
+    }
 
     val isAccessibilityEnabled = mutableStateOf(false)
     val isOverlayPermissionGranted = mutableStateOf(false)
@@ -66,7 +87,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val quickBallPillHeight = mutableFloatStateOf(settingsRepository.getQuickBallPillHeight())
     val quickBallPillThickness = mutableFloatStateOf(settingsRepository.getQuickBallPillThickness())
     val quickBallPillTouchWidth = mutableFloatStateOf(settingsRepository.getQuickBallPillTouchWidth())
+    val quickBallPillEdgeOffset = mutableFloatStateOf(settingsRepository.getQuickBallPillEdgeOffset())
+    val isQuickBallHoldToMoveEnabled = mutableStateOf(settingsRepository.isQuickBallHoldToMoveEnabled())
+    val quickBallLaunchHapticCount = mutableStateOf(settingsRepository.getQuickBallLaunchHapticCount())
     val isQuickBallGesturesEnabled = mutableStateOf(settingsRepository.isQuickBallGesturesEnabled())
+    val quickBallPositionSide = mutableIntStateOf(settingsRepository.getQuickBallPositionSide())
+    val quickBallLandscapePositionSide = mutableIntStateOf(settingsRepository.getQuickBallLandscapePositionSide())
+
+    val appThemeMode = mutableStateOf(settingsRepository.getAppThemeMode())
+    val isAppDynamicColor = mutableStateOf(settingsRepository.isAppDynamicColor())
+    val isAppPitchBlack = mutableStateOf(settingsRepository.isAppPitchBlack())
 
     val quickBallSlot1Action = mutableStateOf(settingsRepository.getQuickBallSlotAction(1))
     val quickBallSlot2Action = mutableStateOf(settingsRepository.getQuickBallSlotAction(2))
@@ -130,6 +160,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setQuickBallAutoHideApps(apps: Set<String>) {
         quickBallAutoHideApps.value = apps
         settingsRepository.setQuickBallAutoHideApps(apps)
+        SidekickService.updateQuickBallState()
     }
 
     fun setQuickBallSlotCount(count: Int) {
@@ -322,6 +353,43 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         isOverlayPermissionGranted.value = PermissionUtils.canDrawOverlays(app)
         isNotificationPolicyAccessGranted.value = PermissionUtils.hasNotificationPolicyAccess(app)
         isWriteSettingsEnabled.value = PermissionUtils.canWriteSystemSettings(app)
+        quickBallPositionSide.intValue = settingsRepository.getQuickBallPositionSide()
+        quickBallLandscapePositionSide.intValue = settingsRepository.getQuickBallLandscapePositionSide()
+        if (isAccessibilityEnabled.value && isQuickBallEnabled.value) {
+            SidekickService.updateQuickBallState()
+        }
+    }
+
+    fun setQuickBallHoldToMoveEnabled(enabled: Boolean) {
+        isQuickBallHoldToMoveEnabled.value = enabled
+        settingsRepository.setQuickBallHoldToMoveEnabled(enabled)
+        SidekickService.updateQuickBallState()
+    }
+
+    fun setQuickBallPillEdgeOffset(offsetDp: Float) {
+        quickBallPillEdgeOffset.floatValue = offsetDp
+        settingsRepository.setQuickBallPillEdgeOffset(offsetDp)
+        SidekickService.updateQuickBallState()
+    }
+
+    fun setQuickBallLaunchHapticCount(mode: String) {
+        quickBallLaunchHapticCount.value = mode
+        settingsRepository.setQuickBallLaunchHapticCount(mode)
+    }
+
+    fun setAppThemeMode(mode: String) {
+        appThemeMode.value = mode
+        settingsRepository.setAppThemeMode(mode)
+    }
+
+    fun setAppDynamicColor(enabled: Boolean) {
+        isAppDynamicColor.value = enabled
+        settingsRepository.setAppDynamicColor(enabled)
+    }
+
+    fun setAppPitchBlack(enabled: Boolean) {
+        isAppPitchBlack.value = enabled
+        settingsRepository.setAppPitchBlack(enabled)
     }
 
     fun setQuickBallPillHeight(height: Float) {

@@ -71,7 +71,8 @@ class FloatTouchView @JvmOverloads constructor(
                 if (settings.isQuickBallHaptic()) {
                     IslandHaptics.thresholdReached(context)
                 }
-                animate().scaleX(1.15f).scaleY(1.15f).setDuration(180L).start()
+                imageView.animate().scaleX(1.28f).scaleY(1.28f).setDuration(180L).start()
+                animate().scaleX(0.92f).scaleY(0.92f).alpha(0.9f).setDuration(180L).start()
             }
         }
 
@@ -202,7 +203,7 @@ class FloatTouchView @JvmOverloads constructor(
                 isMoveMode = false
 
                 handler.removeCallbacks(holdToMoveRunnable)
-                if (!settings.isQuickBallLockPosition()) {
+                if (settings.isQuickBallHoldToMoveEnabled() && !settings.isQuickBallLockPosition()) {
                     val delay = settings.getQuickBallHoldToMoveDuration().coerceIn(1000L, 5000L)
                     handler.postDelayed(holdToMoveRunnable, delay)
                 }
@@ -214,21 +215,25 @@ class FloatTouchView @JvmOverloads constructor(
                 val dy = event.rawY - startY
                 val dist = hypot(dx, dy)
 
-                if (dist > touchSlop) {
-                    if (isMoveMode) {
-                        // User held down for preferred duration (1-3s) to unlock Move Mode:
-                        // Freely drag across the screen to reposition
-                        if (!isDragging) {
-                            isDragging = true
-                        }
-                        listener?.onDragMove(dx, dy)
-                        return true
+                if (isMoveMode) {
+                    if (!isDragging && dist > touchSlop * 0.5f) {
+                        isDragging = true
                     }
+                    if (isDragging) {
+                        listener?.onDragMove(dx, dy)
+                    }
+                    return true
+                }
 
+                val holdEnabled = settings.isQuickBallHoldToMoveEnabled() && !settings.isQuickBallLockPosition()
+                val flickEngageDist = if (holdEnabled) maxOf(touchSlop * 2.5f, width * 0.42f) else touchSlop
+                val holdCancelDist = if (holdEnabled) maxOf(touchSlop * 2.5f, width * 0.42f) else touchSlop
+
+                if (dist > flickEngageDist) {
                     val isInward = if (onRight) {
-                        dx < -touchSlop * 0.45f
+                        dx < -flickEngageDist * 0.5f && abs(dx) > abs(dy) * 0.9f
                     } else {
-                        dx > touchSlop * 0.45f
+                        dx > flickEngageDist * 0.5f && abs(dx) > abs(dy) * 0.9f
                     }
 
                     // Check if inward swipe towards radial arc (Flick-to-Select)
@@ -241,9 +246,13 @@ class FloatTouchView @JvmOverloads constructor(
                         listener?.onFlickMove(event.rawX, event.rawY)
                         return true
                     }
+                } else if (isFlicking) {
+                    listener?.onFlickMove(event.rawX, event.rawY)
+                    return true
+                }
 
-                    // User moved finger before holding for preferred duration -> cancel hold timer
-                    // Moving without holding is strictly blocked!
+                if (dist > holdCancelDist) {
+                    // User intentionally moved finger away before holding -> cancel hold timer
                     handler.removeCallbacks(holdToMoveRunnable)
                 }
                 return true
@@ -253,7 +262,8 @@ class FloatTouchView @JvmOverloads constructor(
                 handler.removeCallbacks(holdToMoveRunnable)
 
                 if (isMoveMode) {
-                    animate().scaleX(1f).scaleY(1f).setDuration(160L).start()
+                    imageView.animate().scaleX(1f).scaleY(1f).setDuration(160L).start()
+                    animate().scaleX(1f).scaleY(1f).alpha(1.0f).setDuration(160L).start()
                     isMoveMode = false
                     if (isDragging) {
                         isDragging = false
@@ -282,7 +292,8 @@ class FloatTouchView @JvmOverloads constructor(
             MotionEvent.ACTION_CANCEL -> {
                 handler.removeCallbacks(holdToMoveRunnable)
                 if (isMoveMode) {
-                    animate().scaleX(1f).scaleY(1f).setDuration(160L).start()
+                    imageView.animate().scaleX(1f).scaleY(1f).setDuration(160L).start()
+                    animate().scaleX(1f).scaleY(1f).alpha(1.0f).setDuration(160L).start()
                     isMoveMode = false
                 }
                 if (isFlicking) {

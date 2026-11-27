@@ -653,12 +653,29 @@ fun QuickBallSettingsUI(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         // Live radial menu preview
-                        val resolvedColors = QuickBallTheme.resolveColors(
-                            context,
-                            com.labibrafat.sidekick.data.repository.SettingsRepository(context),
-                        )
+                        val isLandscape = context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                        val isPreviewOnRight = if (isLandscape) {
+                            viewModel.quickBallLandscapePositionSide.intValue == 0
+                        } else {
+                            viewModel.quickBallPositionSide.intValue == 0
+                        }
+                        val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+                        val resolvedColors = remember(
+                            viewModel.quickBallColorMode.value,
+                            viewModel.quickBallPresetTheme.value,
+                            viewModel.quickBallCustomColor.value,
+                            viewModel.appThemeMode.value,
+                            viewModel.isAppDynamicColor.value,
+                            systemDark,
+                        ) {
+                            QuickBallTheme.resolveColors(
+                                context,
+                                com.labibrafat.sidekick.data.repository.SettingsRepository(context),
+                            )
+                        }
                         val connectorStyle = MenuConnectorStyle.fromName(viewModel.quickBallConnectorStyle.value)
                         val currentShortcutStyle = QuickBallShortcutStyle.fromName(viewModel.quickBallShortcutStyle.value)
+                        val currentIconPack = QuickBallIconPack.fromName(viewModel.quickBallIconPack.value)
 
                         QuickBallMenuPreview(
                             actions = currentActions,
@@ -678,6 +695,8 @@ fun QuickBallSettingsUI(
                             borderColor = Color(resolvedColors.borderColor),
                             ballBorderColor = Color(resolvedColors.ballBorderColor),
                             shortcutStyle = currentShortcutStyle,
+                            iconPack = currentIconPack,
+                            isOnRight = isPreviewOnRight,
                             modifier = Modifier.padding(vertical = 4.dp),
                         )
 
@@ -755,24 +774,13 @@ fun QuickBallSettingsUI(
                     .padding(bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                // Sub-menu Page Header
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                ) {
-                    Text(
-                        text = stringResource(currentMenu.titleRes),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(currentMenu.subtitleRes),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                // Sub-menu Subtitle Description (Title & Back Button live in persistent Top Bar)
+                Text(
+                    text = stringResource(currentMenu.subtitleRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
 
                 when (currentMenu) {
                     // ----------------------------------------------------
@@ -799,12 +807,29 @@ fun QuickBallSettingsUI(
                             )
                         }
 
-                        val resolvedColors = QuickBallTheme.resolveColors(
-                            context,
-                            com.labibrafat.sidekick.data.repository.SettingsRepository(context),
-                        )
+                        val isLandscape = context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                        val isPreviewOnRight = if (isLandscape) {
+                            viewModel.quickBallLandscapePositionSide.intValue == 0
+                        } else {
+                            viewModel.quickBallPositionSide.intValue == 0
+                        }
+                        val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+                        val resolvedColors = remember(
+                            viewModel.quickBallColorMode.value,
+                            viewModel.quickBallPresetTheme.value,
+                            viewModel.quickBallCustomColor.value,
+                            viewModel.appThemeMode.value,
+                            viewModel.isAppDynamicColor.value,
+                            systemDark,
+                        ) {
+                            QuickBallTheme.resolveColors(
+                                context,
+                                com.labibrafat.sidekick.data.repository.SettingsRepository(context),
+                            )
+                        }
                         val connectorStyle = MenuConnectorStyle.fromName(viewModel.quickBallConnectorStyle.value)
                         val currentShortcutStyle = QuickBallShortcutStyle.fromName(viewModel.quickBallShortcutStyle.value)
+                        val currentIconPack = QuickBallIconPack.fromName(viewModel.quickBallIconPack.value)
 
                         QuickBallMenuPreview(
                             actions = currentActions,
@@ -824,6 +849,8 @@ fun QuickBallSettingsUI(
                             borderColor = Color(resolvedColors.borderColor),
                             ballBorderColor = Color(resolvedColors.ballBorderColor),
                             shortcutStyle = currentShortcutStyle,
+                            iconPack = currentIconPack,
+                            isOnRight = isPreviewOnRight,
                             modifier = Modifier.padding(vertical = 4.dp),
                         )
 
@@ -996,7 +1023,7 @@ fun QuickBallSettingsUI(
                             }
                         }
 
-                        // Flick to Select & Hold-to-Move Delay
+                        // Flick to Select
                         Text(
                             text = stringResource(R.string.quick_ball_flick_to_select_title),
                             style = MaterialTheme.typography.labelLarge,
@@ -1017,9 +1044,33 @@ fun QuickBallSettingsUI(
                                     onCheckedChange = { viewModel.setQuickBallFlickToSelect(it) },
                                     iconRes = R.drawable.rounded_touch_app_24,
                                 )
+                            }
+                        }
+
+                        // Hold to Drag & Reposition (Explicit Toggle, Off by Default)
+                        Text(
+                            text = stringResource(R.string.quick_ball_hold_to_move_title),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                        RoundedCardContainer {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(8.dp),
+                            ) {
+                                IconToggleItem(
+                                    title = stringResource(R.string.quick_ball_hold_to_move_title),
+                                    description = stringResource(R.string.quick_ball_hold_to_move_desc),
+                                    isChecked = viewModel.isQuickBallHoldToMoveEnabled.value,
+                                    onCheckedChange = { viewModel.setQuickBallHoldToMoveEnabled(it) },
+                                    iconRes = R.drawable.rounded_drag_handle_24,
+                                )
 
                                 AnimatedVisibility(
-                                    visible = viewModel.isQuickBallFlickToSelect.value,
+                                    visible = viewModel.isQuickBallHoldToMoveEnabled.value,
                                     enter = expandVertically(),
                                     exit = shrinkVertically(),
                                 ) {
@@ -1032,8 +1083,8 @@ fun QuickBallSettingsUI(
                                             title = stringResource(R.string.quick_ball_hold_to_move_duration_title),
                                             value = (viewModel.quickBallHoldToMoveDuration.longValue / 1000f),
                                             onValueChange = { viewModel.setQuickBallHoldToMoveDuration((it * 1000).toLong()) },
-                                            valueRange = 1.0f..3.0f,
-                                            steps = 19,
+                                            valueRange = 1.0f..5.0f,
+                                            steps = 39,
                                             icon = R.drawable.rounded_timer_24,
                                             valueFormatter = { String.format(Locale.getDefault(), "%.1fs", it) },
                                             description = stringResource(R.string.quick_ball_hold_to_move_duration_desc),
@@ -1396,6 +1447,16 @@ fun QuickBallSettingsUI(
                                     valueFormatter = { "${it.roundToInt()} dp" },
                                     description = stringResource(R.string.quick_ball_pill_touch_width_desc),
                                 )
+                                ConfigSliderItem(
+                                    title = stringResource(R.string.quick_ball_pill_edge_offset_title),
+                                    value = viewModel.quickBallPillEdgeOffset.floatValue,
+                                    onValueChange = { viewModel.setQuickBallPillEdgeOffset(it) },
+                                    valueRange = 0f..16f,
+                                    steps = 31,
+                                    icon = R.drawable.rounded_dock_24,
+                                    valueFormatter = { String.format(Locale.getDefault(), "%.1f dp", it) },
+                                    description = stringResource(R.string.quick_ball_pill_edge_offset_desc),
+                                )
                             }
                         }
                     }
@@ -1479,13 +1540,6 @@ fun QuickBallSettingsUI(
                                     iconRes = R.drawable.rounded_dock_24,
                                 )
                                 IconToggleItem(
-                                    title = stringResource(R.string.quick_ball_lock_position_title),
-                                    description = stringResource(R.string.quick_ball_lock_position_desc),
-                                    isChecked = viewModel.isQuickBallLockPosition.value,
-                                    onCheckedChange = { viewModel.setQuickBallLockPosition(it) },
-                                    iconRes = R.drawable.rounded_lock_24,
-                                )
-                                IconToggleItem(
                                     title = stringResource(R.string.quick_ball_hide_landscape_title),
                                     description = stringResource(R.string.quick_ball_hide_landscape_desc),
                                     isChecked = viewModel.isQuickBallHideLandscape.value,
@@ -1548,26 +1602,59 @@ fun QuickBallSettingsUI(
                                     enter = expandVertically(),
                                     exit = shrinkVertically(),
                                 ) {
-                                    val currentIntensity = QuickBallHapticIntensity.fromName(viewModel.quickBallHapticIntensity.value)
-                                    val hapticLevels = QuickBallHapticIntensity.entries
-                                    val hapticLabels = hapticLevels.associateWith { stringResource(it.titleRes) }
+                                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        val currentIntensity = QuickBallHapticIntensity.fromName(viewModel.quickBallHapticIntensity.value)
+                                        val hapticLevels = QuickBallHapticIntensity.entries
+                                        val hapticLabels = hapticLevels.associateWith { stringResource(it.titleRes) }
 
-                                    SegmentedPicker(
-                                        items = hapticLevels,
-                                        selectedItem = currentIntensity,
-                                        onItemSelected = { intensity ->
-                                            viewModel.setQuickBallHapticIntensity(intensity.name)
-                                            when (intensity) {
-                                                QuickBallHapticIntensity.LIGHT -> com.labibrafat.sidekick.utils.IslandHaptics.touchDown(context)
-                                                QuickBallHapticIntensity.MEDIUM -> com.labibrafat.sidekick.utils.IslandHaptics.commit(context)
-                                                QuickBallHapticIntensity.STRONG -> com.labibrafat.sidekick.utils.IslandHaptics.thresholdReached(context)
-                                            }
-                                        },
-                                        labelProvider = { intensity ->
-                                            hapticLabels[intensity].orEmpty()
-                                        },
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
+                                        SegmentedPicker(
+                                            items = hapticLevels,
+                                            selectedItem = currentIntensity,
+                                            onItemSelected = { intensity ->
+                                                viewModel.setQuickBallHapticIntensity(intensity.name)
+                                                com.labibrafat.sidekick.utils.IslandHaptics.previewIntensity(context, intensity.name)
+                                            },
+                                            labelProvider = { intensity ->
+                                                hapticLabels[intensity].orEmpty()
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
+
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(horizontal = 4.dp),
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                                        )
+
+                                        Text(
+                                            text = stringResource(R.string.quick_ball_launch_haptic_title),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            fontWeight = FontWeight.Medium,
+                                            modifier = Modifier.padding(horizontal = 4.dp),
+                                        )
+
+                                        val launchModes = listOf("NONE", "SINGLE", "DOUBLE")
+                                        val noneLabel = stringResource(R.string.quick_ball_launch_haptic_none)
+                                        val singleLabel = stringResource(R.string.quick_ball_launch_haptic_single)
+                                        val doubleLabel = stringResource(R.string.quick_ball_launch_haptic_double)
+
+                                        SegmentedPicker(
+                                            items = launchModes,
+                                            selectedItem = viewModel.quickBallLaunchHapticCount.value,
+                                            onItemSelected = { mode ->
+                                                viewModel.setQuickBallLaunchHapticCount(mode)
+                                                com.labibrafat.sidekick.utils.IslandHaptics.previewLaunchCount(context, mode)
+                                            },
+                                            labelProvider = { mode ->
+                                                when (mode) {
+                                                    "NONE" -> noneLabel
+                                                    "SINGLE" -> singleLabel
+                                                    else -> doubleLabel
+                                                }
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1652,9 +1739,11 @@ private fun QuickBallSlotRow(
         if (action is Action.OpenApp && appIcon != null) {
             Image(
                 bitmap = remember(appIcon) {
+                    val w = if (appIcon.intrinsicWidth > 0) appIcon.intrinsicWidth.coerceAtMost(256) else 128
+                    val h = if (appIcon.intrinsicHeight > 0) appIcon.intrinsicHeight.coerceAtMost(256) else 128
                     val bmp = android.graphics.Bitmap.createBitmap(
-                        appIcon.intrinsicWidth.coerceAtLeast(1),
-                        appIcon.intrinsicHeight.coerceAtLeast(1),
+                        w,
+                        h,
                         android.graphics.Bitmap.Config.ARGB_8888,
                     )
                     val canvas = android.graphics.Canvas(bmp)

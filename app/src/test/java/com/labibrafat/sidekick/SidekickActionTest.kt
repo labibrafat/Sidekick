@@ -1,7 +1,9 @@
 package com.labibrafat.sidekick
 
-import com.labibrafat.sidekick.data.SidekickAction
+import com.labibrafat.sidekick.domain.diy.Action
+import com.labibrafat.sidekick.domain.diy.ActionGsonAdapter
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -9,35 +11,27 @@ class SidekickActionTest {
 
     @Test
     fun testSystemActionSerialization() {
-        val home = SidekickAction.Home
-        val json = home.toJson()
-        val deserialized = SidekickAction.fromJson(json)
+        val home = Action.Home
+        val json = ActionGsonAdapter.toJson(home)
+        val deserialized = ActionGsonAdapter.fromJson(json)
 
-        assertEquals(SidekickAction.Home, deserialized)
-        assertEquals("Home", deserialized.title)
+        assertEquals(Action.Home, deserialized)
     }
 
     @Test
     fun testAppActionSerialization() {
-        val openApp = SidekickAction.OpenApp("com.whatsapp", "WhatsApp")
-        val json = openApp.toJson()
-        val deserialized = SidekickAction.fromJson(json)
+        val openApp = Action.OpenApp("com.whatsapp")
+        val json = ActionGsonAdapter.toJson(openApp)
+        val deserialized = ActionGsonAdapter.fromJson(json)
 
-        assertTrue(deserialized is SidekickAction.OpenApp)
-        val app = deserialized as SidekickAction.OpenApp
+        assertTrue(deserialized is Action.OpenApp)
+        val app = deserialized as Action.OpenApp
         assertEquals("com.whatsapp", app.packageName)
-        assertEquals("WhatsApp", app.appLabel)
-    }
-
-    @Test
-    fun testDefaultActionsCount() {
-        val defaults = SidekickAction.defaultActions
-        assertEquals(5, defaults.size)
     }
 
     @Test
     fun testInvalidJsonFallback() {
-        val fallback = SidekickAction.fromJson("invalid json string {}")
-        assertEquals(SidekickAction.None, fallback)
+        val fallback = ActionGsonAdapter.fromJson("invalid json string {}")
+        assertNull(fallback)
     }
 }

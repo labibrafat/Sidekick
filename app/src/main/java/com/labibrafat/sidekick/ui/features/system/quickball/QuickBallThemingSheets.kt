@@ -44,6 +44,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -97,31 +99,34 @@ fun DrawScope.drawSampleConnectors(
     strokeWidth: Float,
     halfBall: Float,
     halfButton: Float,
+    isOnRight: Boolean = true,
 ) {
     if (style == MenuConnectorStyle.NONE) return
 
     val renderer = ConnectorRenderer(style, color.toArgb(), strokeWidth)
     val isArc = style == MenuConnectorStyle.ARC
     val start = if (isArc) layout.arcRadius * unit else (halfBall + ConnectorRenderer.INSET_DP) * unit
+    val activeOffsets = if (isOnRight) layout.offsets else layout.offsets.map { (-it.first) to it.second }
 
     drawIntoCanvas { composeCanvas ->
         val canvas = composeCanvas.nativeCanvas
 
         if (isArc) {
+            val arcStartDeg = if (isOnRight) 180.0 - layout.arcEdgeAngle else 270.0
             renderer.drawRing(
                 canvas, center.x, center.y, start,
-                Math.toRadians(180.0 - layout.arcEdgeAngle),
+                Math.toRadians(arcStartDeg),
                 Math.toRadians(90.0 + layout.arcEdgeAngle),
                 opacity = 1f,
             )
         } else if (renderer.hasRing) {
-            val (ringStart, ringSweep) = FanLayout.angleRange(layout.offsets)
+            val (ringStart, ringSweep) = FanLayout.angleRange(activeOffsets)
             renderer.drawRing(canvas, center.x, center.y, start, ringStart, ringSweep, opacity = 1f)
         }
 
-        val bends = FanLayout.curveBends(layout.offsets)
+        val bends = FanLayout.curveBends(activeOffsets)
 
-        layout.offsets.forEachIndexed { index, (offsetX, offsetY) ->
+        activeOffsets.forEachIndexed { index, (offsetX, offsetY) ->
             val distance = hypot(offsetX, offsetY)
             if (distance <= 0f) return@forEachIndexed
 
@@ -391,15 +396,22 @@ fun QuickBallMenuPreview(
     borderColor: Color,
     ballBorderColor: Color,
     shortcutStyle: QuickBallShortcutStyle = QuickBallShortcutStyle.FULL_BLEED,
+    iconPack: QuickBallIconPack = QuickBallIconPack.CLASSIC,
+    isOnRight: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     if (actions.size < 2) return
 
     val context = LocalContext.current
     val halfFab = ballSizeDp / 2f
+    val grayscaleFilter = remember {
+        ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+    }
 
     BoxWithConstraints(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp),
         contentAlignment = Alignment.Center,
     ) {
         val layout = remember(actions.size, buttonSizeDp, menuRadiusDp, halfFab) {
@@ -420,6 +432,7 @@ fun QuickBallMenuPreview(
         val fullWidth = reach + halfFab
         val fullHeight = halfHeight * 2f
         val scale = min(1f, min(maxWidth.value / fullWidth, MAX_PREVIEW_HEIGHT_DP / fullHeight))
+        val ballCenterX = if (isOnRight) reach else halfFab
 
         Box(
             modifier = Modifier.size((fullWidth * scale).dp, (fullHeight * scale).dp),
@@ -429,17 +442,19 @@ fun QuickBallMenuPreview(
                     layout = layout,
                     style = connectorStyle,
                     color = connectorColor,
-                    center = Offset((reach * scale).dp.toPx(), (halfHeight * scale).dp.toPx()),
+                    center = Offset((ballCenterX * scale).dp.toPx(), (halfHeight * scale).dp.toPx()),
                     unit = scale.dp.toPx(),
                     strokeWidth = (connectorWidthDp * scale).dp.toPx(),
                     halfBall = halfFab,
                     halfButton = buttonSizeDp / 2f,
+                    isOnRight = isOnRight,
                 )
             }
 
             // Radial shortcut buttons
             actions.forEachIndexed { index, action ->
-                val (offsetX, offsetY) = layout.offsets[index]
+                val (rawOffsetX, offsetY) = layout.offsets[index]
+                val offsetX = if (isOnRight) rawOffsetX else -rawOffsetX
                 val isApp = action is Action.OpenApp && action.packageName.isNotBlank()
                 val effectiveBg = if (isApp && shortcutStyle == QuickBallShortcutStyle.FULL_BLEED) {
                     Color.Transparent
@@ -454,7 +469,7 @@ fun QuickBallMenuPreview(
                 Box(
                     modifier = Modifier
                         .offset(
-                            x = ((reach + offsetX - buttonSizeDp / 2f) * scale).dp,
+                            x = ((ballCenterX + offsetX - buttonSizeDp / 2f) * scale).dp,
                             y = ((halfHeight + offsetY - buttonSizeDp / 2f) * scale).dp,
                         )
                         .size((buttonSizeDp * scale).dp)
@@ -463,7 +478,7 @@ fun QuickBallMenuPreview(
                         .then(borderModifier),
                     contentAlignment = Alignment.Center,
                 ) {
-                    var appBitmap by remember(action, shortcutStyle) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+                    var loadedAppIcon by remember(action, shortcutStyle) { mutableStateOf<Pair<ImageBitmap, Boolean>?>(null) }
 
                     LaunchedEffect(action, shortcutStyle) {
                         if (isApp) {
@@ -472,39 +487,25 @@ fun QuickBallMenuPreview(
                                 if (shortcutStyle == QuickBallShortcutStyle.MONOCHROME) {
                                     val monoBmp = AppIconUtil.monochromeAppIcon(context, pkg)
                                     if (monoBmp != null) {
-                                        appBitmap = monoBmp.asImageBitmap()
+                                        val isMonoMask = AppIconUtil.themedMode(monoBmp) == AppIconUtil.ThemedMode.MONO
+                                        loadedAppIcon = monoBmp.asImageBitmap() to isMonoMask
                                     } else {
-                                        val d = context.packageManager.getApplicationIcon(pkg)
-                                        val bmp = android.graphics.Bitmap.createBitmap(
-                                            d.intrinsicWidth.coerceAtLeast(1),
-                                            d.intrinsicHeight.coerceAtLeast(1),
-                                            android.graphics.Bitmap.Config.ARGB_8888,
-                                        )
-                                        val c = android.graphics.Canvas(bmp)
-                                        d.setBounds(0, 0, c.width, c.height)
-                                        d.draw(c)
-                                        appBitmap = bmp.asImageBitmap()
+                                        loadedAppIcon = drawableToSafeBitmap(context.packageManager.getApplicationIcon(pkg)) to false
                                     }
                                 } else {
-                                    val d = context.packageManager.getApplicationIcon(pkg)
-                                    val bmp = android.graphics.Bitmap.createBitmap(
-                                        d.intrinsicWidth.coerceAtLeast(1),
-                                        d.intrinsicHeight.coerceAtLeast(1),
-                                        android.graphics.Bitmap.Config.ARGB_8888,
-                                    )
-                                    val c = android.graphics.Canvas(bmp)
-                                    d.setBounds(0, 0, c.width, c.height)
-                                    d.draw(c)
-                                    appBitmap = bmp.asImageBitmap()
+                                    loadedAppIcon = drawableToSafeBitmap(context.packageManager.getApplicationIcon(pkg)) to false
                                 }
                             } catch (_: Exception) {
-                                appBitmap = null
+                                loadedAppIcon = null
                             }
+                        } else {
+                            loadedAppIcon = null
                         }
                     }
 
-                    val bmp = appBitmap
-                    if (bmp != null) {
+                    val iconEntry = if (isApp) loadedAppIcon else null
+                    if (iconEntry != null) {
+                        val (bmp, isMonoMask) = iconEntry
                         if (shortcutStyle == QuickBallShortcutStyle.FULL_BLEED) {
                             Image(
                                 bitmap = bmp,
@@ -517,7 +518,7 @@ fun QuickBallMenuPreview(
                             Image(
                                 bitmap = bmp,
                                 contentDescription = null,
-                                colorFilter = ColorFilter.tint(buttonIconColor),
+                                colorFilter = if (isMonoMask) ColorFilter.tint(buttonIconColor) else grayscaleFilter,
                                 modifier = Modifier.size((iconSizeDp * scale).dp),
                             )
                         } else {
@@ -528,7 +529,7 @@ fun QuickBallMenuPreview(
                             )
                         }
                     } else {
-                        val iconRes = QuickBallIconResolver.resolveIcon(action, QuickBallIconPack.CLASSIC)
+                        val iconRes = QuickBallIconResolver.resolveIcon(action, iconPack)
                         Icon(
                             painter = painterResource(id = iconRes),
                             contentDescription = null,
@@ -547,7 +548,7 @@ fun QuickBallMenuPreview(
             Box(
                 modifier = Modifier
                     .offset(
-                        x = ((reach - halfFab) * scale).dp,
+                        x = ((ballCenterX - halfFab) * scale).dp,
                         y = ((halfHeight - halfFab) * scale).dp,
                     )
                     .size((ballSizeDp * scale).dp)
@@ -565,4 +566,14 @@ fun QuickBallMenuPreview(
             }
         }
     }
+}
+
+private fun drawableToSafeBitmap(d: android.graphics.drawable.Drawable): ImageBitmap {
+    val w = if (d.intrinsicWidth > 0) d.intrinsicWidth.coerceAtMost(256) else 128
+    val h = if (d.intrinsicHeight > 0) d.intrinsicHeight.coerceAtMost(256) else 128
+    val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+    val c = android.graphics.Canvas(bmp)
+    d.setBounds(0, 0, c.width, c.height)
+    d.draw(c)
+    return bmp.asImageBitmap()
 }

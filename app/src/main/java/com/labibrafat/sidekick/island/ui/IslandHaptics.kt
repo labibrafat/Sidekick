@@ -1,31 +1,22 @@
 package com.labibrafat.sidekick.island.ui
 
 import android.content.Context
-import com.labibrafat.sidekick.domain.HapticFeedbackType
-import com.labibrafat.sidekick.utils.HapticUtil
 
 object IslandHaptics {
-    fun tap(context: Context) = HapticUtil.performHapticForService(context, HapticFeedbackType.CLICK)
-    fun touchDown(context: Context) = HapticUtil.performCustomHaptic(context, 0.25f)
-    fun dragStep(context: Context) = HapticUtil.performCustomHaptic(context, 0.20f)
-    fun thresholdReached(context: Context) = HapticUtil.performCustomHaptic(context, 0.85f)
-    fun thresholdLeft(context: Context) = HapticUtil.performCustomHaptic(context, 0.12f)
-    fun longPressRamp(context: Context, step: Int) = HapticUtil.performCustomHaptic(context, RAMP[step])
-    fun longPress(context: Context) = HapticUtil.performStrongTickHaptic(context)
-    fun commit(context: Context) {
-        HapticUtil.performRumbleHaptic(context)
-        HapticUtil.performStrongTickHaptic(context)
-    }
-    fun wiggle(context: Context) = HapticUtil.performCustomHaptic(context, 0.15f)
-    fun button(context: Context) = HapticUtil.performCustomHaptic(context, 0.5f)
-    fun scrollTick(context: Context) = HapticUtil.performCustomHaptic(context, 0.55f)
-    fun sliderStep(context: Context) = HapticUtil.performCustomHaptic(context, 0.2f)
-
-    fun holdRumbleStart(context: Context, durationMs: Long) = HapticUtil.startRampingHoldHaptic(context, durationMs)
-    fun holdRumbleStop(context: Context) = HapticUtil.stopHoldHaptic(context)
-    fun holdTickRampStart(context: Context, durationMs: Long) = HapticUtil.startTickRampHaptic(context, durationMs)
-    fun openClick(context: Context) = HapticUtil.performOpenClickHaptic(context)
-
-    private val RAMP = floatArrayOf(0.18f, 0.42f, 0.70f)
-    val RAMP_DELAYS_MS = longArrayOf(110L, 100L, 90L)
+    fun tap(context: Context) = com.labibrafat.sidekick.utils.IslandHaptics.tap(context)
+    fun touchDown(context: Context) = com.labibrafat.sidekick.utils.IslandHaptics.touchDown(context)
+    fun dragStep(context: Context) = com.labibrafat.sidekick.utils.IslandHaptics.dragStep(context)
+    fun thresholdReached(context: Context) = com.labibrafat.sidekick.utils.IslandHaptics.thresholdReached(context)
+    fun thresholdLeft(context: Context) = com.labibrafat.sidekick.utils.IslandHaptics.thresholdLeft(context)
+    fun longPressRamp(context: Context, step: Int) = com.labibrafat.sidekick.utils.IslandHaptics.longPressRamp(context, step)
+    fun longPress(context: Context) = com.labibrafat.sidekick.utils.IslandHaptics.longPress(context)
+    fun commit(context: Context) = com.labibrafat.sidekick.utils.IslandHaptics.commit(context)
+    fun wiggle(context: Context) = com.labibrafat.sidekick.utils.IslandHaptics.wiggle(context)
+    fun button(context: Context) = com.labibrafat.sidekick.utils.IslandHaptics.button(context)
+    fun scrollTick(context: Context) = com.labibrafat.sidekick.utils.IslandHaptics.scrollTick(context)
+    fun sliderStep(context: Context) = com.labibrafat.sidekick.utils.IslandHaptics.sliderStep(context)
+    fun holdRumbleStart(context: Context, durationMs: Long) = com.labibrafat.sidekick.utils.IslandHaptics.holdRumbleStart(context, durationMs)
+    fun holdRumbleStop(context: Context) = com.labibrafat.sidekick.utils.IslandHaptics.holdRumbleStop(context)
+    fun holdTickRampStart(context: Context, durationMs: Long) = com.labibrafat.sidekick.utils.IslandHaptics.holdTickRampStart(context, durationMs)
+    fun openClick(context: Context) = com.labibrafat.sidekick.utils.IslandHaptics.openClick(context)
 }

@@ -58,6 +58,12 @@ class SettingsRepository(context: Context) {
         const val KEY_QUICK_BALL_PILL_STYLE = "quick_ball_pill_style"
         const val KEY_QUICK_BALL_LANDSCAPE_POSITION_Y = "quick_ball_landscape_position_y"
         const val KEY_QUICK_BALL_LANDSCAPE_POSITION_SIDE = "quick_ball_landscape_position_side"
+        const val KEY_QUICK_BALL_HOLD_TO_MOVE_ENABLED = "quick_ball_hold_to_move_enabled"
+        const val KEY_QUICK_BALL_PILL_EDGE_OFFSET = "quick_ball_pill_edge_offset"
+        const val KEY_QUICK_BALL_LAUNCH_HAPTIC_COUNT = "quick_ball_launch_haptic_count"
+        const val KEY_APP_THEME_MODE = "app_theme_mode"
+        const val KEY_APP_DYNAMIC_COLOR = "app_dynamic_color"
+        const val KEY_APP_PITCH_BLACK = "app_pitch_black"
     }
 
     private fun getBoolean(key: String, def: Boolean): Boolean = prefs.getBoolean(key, def)
@@ -236,6 +242,24 @@ class SettingsRepository(context: Context) {
 
     fun getQuickBallHoldToMoveDuration(): Long = getLong(KEY_QUICK_BALL_HOLD_TO_MOVE_DURATION, 2000L)
     fun setQuickBallHoldToMoveDuration(duration: Long) = putLong(KEY_QUICK_BALL_HOLD_TO_MOVE_DURATION, duration)
+
+    fun isQuickBallHoldToMoveEnabled(): Boolean = getBoolean(KEY_QUICK_BALL_HOLD_TO_MOVE_ENABLED, false)
+    fun setQuickBallHoldToMoveEnabled(enabled: Boolean) = putBoolean(KEY_QUICK_BALL_HOLD_TO_MOVE_ENABLED, enabled)
+
+    fun getQuickBallPillEdgeOffset(): Float = getFloat(KEY_QUICK_BALL_PILL_EDGE_OFFSET, 0f).coerceIn(0f, 16f)
+    fun setQuickBallPillEdgeOffset(offsetDp: Float) = putFloat(KEY_QUICK_BALL_PILL_EDGE_OFFSET, offsetDp.coerceIn(0f, 16f))
+
+    fun getQuickBallLaunchHapticCount(): String = prefs.getString(KEY_QUICK_BALL_LAUNCH_HAPTIC_COUNT, "DOUBLE") ?: "DOUBLE"
+    fun setQuickBallLaunchHapticCount(mode: String) = putString(KEY_QUICK_BALL_LAUNCH_HAPTIC_COUNT, mode)
+
+    fun getAppThemeMode(): String = prefs.getString(KEY_APP_THEME_MODE, "SYSTEM") ?: "SYSTEM"
+    fun setAppThemeMode(mode: String) = putString(KEY_APP_THEME_MODE, mode)
+
+    fun isAppDynamicColor(): Boolean = getBoolean(KEY_APP_DYNAMIC_COLOR, true)
+    fun setAppDynamicColor(enabled: Boolean) = putBoolean(KEY_APP_DYNAMIC_COLOR, enabled)
+
+    fun isAppPitchBlack(): Boolean = getBoolean(KEY_APP_PITCH_BLACK, false)
+    fun setAppPitchBlack(enabled: Boolean) = putBoolean(KEY_APP_PITCH_BLACK, enabled)
 
     fun getQuickBallPillStyle(): String = prefs.getString(KEY_QUICK_BALL_PILL_STYLE, "MIUI_ARC") ?: "MIUI_ARC"
     fun setQuickBallPillStyle(style: String) = putString(KEY_QUICK_BALL_PILL_STYLE, style)

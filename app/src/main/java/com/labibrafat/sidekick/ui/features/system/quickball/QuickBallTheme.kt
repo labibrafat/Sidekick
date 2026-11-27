@@ -352,12 +352,10 @@ enum class QuickBallHapticIntensity(@field:StringRes val titleRes: Int) {
 object QuickBallHaptics {
     fun perform(context: Context, settings: SettingsRepository) {
         if (!settings.isQuickBallHaptic()) return
-        val intensity = QuickBallHapticIntensity.fromName(settings.getQuickBallHapticIntensity())
-        when (intensity) {
-            QuickBallHapticIntensity.LIGHT -> com.labibrafat.sidekick.utils.IslandHaptics.touchDown(context)
-            QuickBallHapticIntensity.MEDIUM -> com.labibrafat.sidekick.utils.IslandHaptics.commit(context)
-            QuickBallHapticIntensity.STRONG -> com.labibrafat.sidekick.utils.IslandHaptics.thresholdReached(context)
-        }
+        com.labibrafat.sidekick.utils.IslandHaptics.previewIntensity(
+            context,
+            settings.getQuickBallHapticIntensity(),
+        )
     }
 }
 

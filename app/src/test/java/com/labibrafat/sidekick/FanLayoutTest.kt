@@ -1,6 +1,6 @@
 package com.labibrafat.sidekick
 
-import com.labibrafat.sidekick.core.FanLayout
+import com.labibrafat.sidekick.ui.features.system.quickball.FanLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -8,29 +8,36 @@ import org.junit.Test
 class FanLayoutTest {
 
     @Test
-    fun testFanLayoutOffsetsCount() {
+    fun testFanLayoutOffsetsCountAndDirection() {
         val count = 5
-        val offsetsRight = FanLayout.computeOffsets(count, 120f, isOnRight = true)
-        val offsetsLeft = FanLayout.computeOffsets(count, 120f, isOnRight = false)
+        val layout = FanLayout.compute(
+            count = count,
+            buttonSize = 48f,
+            radius = 90f,
+            halfFab = 24f,
+            density = 1f,
+        )
 
-        assertEquals(count, offsetsRight.size)
-        assertEquals(count, offsetsLeft.size)
+        assertEquals(count, layout.offsets.size)
 
-        // For right edge, all X offsets should project to the left (negative X)
-        for (offset in offsetsRight) {
-            assertTrue("Expected x <= 0 on right edge, got ${offset.first}", offset.first <= 0f)
-        }
-
-        // For left edge, all X offsets should project to the right (positive X)
-        for (offset in offsetsLeft) {
-            assertTrue("Expected x >= 0 on left edge, got ${offset.first}", offset.first >= 0f)
+        // Base offsets fan to the left (negative X) for right-edge docking
+        for ((offsetX, _) in layout.offsets) {
+            assertTrue("Expected x <= 0 in base right-edge layout, got $offsetX", offsetX <= 0f)
         }
     }
 
     @Test
-    fun testFanLayoutMaxReach() {
-        val radius = 130f
-        val maxReach = FanLayout.computeMaxReach(radius)
-        assertTrue(maxReach >= radius)
+    fun testFanLayoutDualRingForSevenItems() {
+        val count = 7
+        val layout = FanLayout.compute(
+            count = count,
+            buttonSize = 48f,
+            radius = 90f,
+            halfFab = 24f,
+            density = 1f,
+        )
+
+        assertEquals(count, layout.offsets.size)
+        assertTrue(layout.arcRadius > 0f)
     }
 }

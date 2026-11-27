@@ -18,6 +18,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.labibrafat.sidekick.utils.HapticUtil
@@ -34,6 +35,20 @@ private val LightColorScheme =
         primary = Purple40,
         secondary = PurpleGrey40,
         tertiary = Pink40,
+        surfaceContainer = Color(0xFFF2EFF7),
+        surfaceBright = Color.White,
+    )
+
+private fun applyPitchBlack(scheme: androidx.compose.material3.ColorScheme): androidx.compose.material3.ColorScheme =
+    scheme.copy(
+        background = Color.Black,
+        surface = Color.Black,
+        surfaceContainerLowest = Color.Black,
+        surfaceContainer = Color.Black,
+        surfaceContainerLow = Color(0xFF060608),
+        surfaceBright = Color(0xFF0C0C10),
+        surfaceContainerHigh = Color(0xFF14141A),
+        surfaceContainerHighest = Color(0xFF1C1C23),
     )
 
 @Composable
@@ -49,28 +64,18 @@ fun SidekickTheme(
                 val context = LocalContext.current
                 val dynamicScheme =
                     if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-                if (darkTheme && pitchBlackTheme) {
-                    dynamicScheme.copy(
-                        background = androidx.compose.ui.graphics.Color.Black,
-                        surface = androidx.compose.ui.graphics.Color.Black,
-                        surfaceContainer = androidx.compose.ui.graphics.Color.Black,
-                        surfaceContainerLowest = androidx.compose.ui.graphics.Color.Black,
-                        surfaceContainerLow = androidx.compose.ui.graphics.Color.Black,
+                when {
+                    darkTheme && pitchBlackTheme -> applyPitchBlack(dynamicScheme)
+                    !darkTheme -> dynamicScheme.copy(
+                        surfaceBright = Color.White,
                     )
-                } else {
-                    dynamicScheme
+                    else -> dynamicScheme
                 }
             }
 
             darkTheme -> {
                 if (pitchBlackTheme) {
-                    DarkColorScheme.copy(
-                        background = androidx.compose.ui.graphics.Color.Black,
-                        surface = androidx.compose.ui.graphics.Color.Black,
-                        surfaceContainer = androidx.compose.ui.graphics.Color.Black,
-                        surfaceContainerLowest = androidx.compose.ui.graphics.Color.Black,
-                        surfaceContainerLow = androidx.compose.ui.graphics.Color.Black,
-                    )
+                    applyPitchBlack(DarkColorScheme)
                 } else {
                     DarkColorScheme
                 }

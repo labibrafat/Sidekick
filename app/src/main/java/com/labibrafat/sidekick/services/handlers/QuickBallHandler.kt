@@ -130,7 +130,11 @@ class QuickBallHandler(
     fun onScreenOff() {
         handler.post {
             collapseMenu()
-            stashFab(animated = false)
+            if (settings.isQuickBallShowLockscreen()) {
+                stashFab(animated = false)
+            } else {
+                hideAll()
+            }
         }
     }
 
@@ -151,10 +155,16 @@ class QuickBallHandler(
     fun destroy() {
         scope.cancel()
         QuickBallHud.dismiss()
+        fabAnimator?.cancel()
+        fabAnimator = null
         stopInactivityTimer()
         removeMenuWindow()
         removePillWindow()
         removeFabWindow()
+        isExpanded = false
+        isDragging = false
+        isStashing = false
+        isStashed = false
         handler.removeCallbacksAndMessages(null)
     }
 
@@ -201,14 +211,30 @@ class QuickBallHandler(
     }
 
     private fun showBall() {
+        if (fabView?.isAttachedToWindow == false) {
+            removeFabWindow()
+            isStashed = false
+        }
+        if (pillView?.isAttachedToWindow == false) {
+            removePillWindow()
+        }
+
         if (isStashed) {
-            if (pillView == null && settings.isQuickBallStickToEdge()) {
+            if (!settings.isQuickBallStickToEdge()) {
+                unstashFab(animated = false)
+                return
+            }
+            if (pillView == null) {
                 showPill()
+            } else if (!isExpanded) {
+                pillView?.alpha = 1.0f
             }
             return
         }
+
         if (fabView == null) {
             createFabWindow()
+            if (fabView == null) return
             isStashed = false
             if (settings.isQuickBallStickToEdge()) {
                 stashFab(animated = false)
@@ -219,10 +245,16 @@ class QuickBallHandler(
     }
 
     private fun hideAll() {
+        fabAnimator?.cancel()
+        fabAnimator = null
         stopInactivityTimer()
         removeMenuWindow()
         removePillWindow()
         removeFabWindow()
+        isExpanded = false
+        isDragging = false
+        isStashing = false
+        isStashed = false
     }
 
     /* -------------------- FAB Window Management -------------------- */
@@ -339,7 +371,12 @@ class QuickBallHandler(
             }
         }
 
-        addViewSafe(fabView ?: return, fabParams ?: return)
+        val added = addViewSafe(fabView ?: return, fabParams ?: return)
+        if (!added) {
+            fabView = null
+            fabParams = null
+            return
+        }
         resetInactivityTimer()
     }
 
@@ -514,6 +551,7 @@ class QuickBallHandler(
             addListener(object : AnimatorListenerAdapter() {
                 override fun onAnimationCancel(animation: Animator) {
                     isCancelled = true
+                    isStashing = false
                 }
                 override fun onAnimationEnd(animation: Animator) {
                     if (!isCancelled) {
@@ -528,18 +566,28 @@ class QuickBallHandler(
 
     /* -------------------- Stashed Pill Window -------------------- */
 
+    private fun computePillWindowWidthPx(): Int {
+        val edgeOffsetPx = (settings.getQuickBallPillEdgeOffset() * density).roundToInt()
+        val touchWidthPx = (settings.getQuickBallPillTouchWidth() * density).roundToInt()
+        val minVisibleSpanPx = edgeOffsetPx + (22f * density).roundToInt()
+        return maxOf(touchWidthPx, minVisibleSpanPx)
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     private fun showPill() {
+        if (pillView?.isAttachedToWindow == false) {
+            removePillWindow()
+        }
         if (pillView != null) return
 
-        val pillWidth = (settings.getQuickBallPillTouchWidth() * density).roundToInt()
+        val pillWidth = computePillWindowWidthPx()
         val pillHeight = (settings.getQuickBallPillHeight() * density).roundToInt()
         val (screenWidth, _) = getScreenDimensions()
 
         val targetX = if (isOnRight) screenWidth - pillWidth else 0
         val targetY = fabY + (fabSizePx - pillHeight) / 2
 
-        pillView = SideKickView(service).apply {
+        val view = SideKickView(service).apply {
             onRight = this@QuickBallHandler.isOnRight
             listener = object : GestureListener {
                 override fun onSingleTap() {
@@ -554,6 +602,7 @@ class QuickBallHandler(
                 override fun onFlickStart() {
                     if (isExpanded) return
                     pillView?.alpha = 0f
+                    revealFabDuringFlick()
                     expandMenu(isFlick = true)
                     menuView?.isFlickMode = true
                 }
@@ -569,6 +618,7 @@ class QuickBallHandler(
                     menuView?.isFlickMode = false
                     if (!handled) {
                         collapseMenu()
+                        stashFab(animated = false)
                         pillView?.alpha = 1.0f
                     } else {
                         removePillWindow()
@@ -584,12 +634,18 @@ class QuickBallHandler(
             }
         }
 
-        pillParams = createOverlayParams(pillWidth, pillHeight).apply {
+        val params = createOverlayParams(pillWidth, pillHeight).apply {
             x = targetX
             y = targetY
         }
 
-        addViewSafe(pillView ?: return, pillParams ?: return)
+        if (addViewSafe(view, params)) {
+            pillView = view
+            pillParams = params
+        } else {
+            pillView = null
+            pillParams = null
+        }
     }
 
     private fun removePillWindow() {
@@ -606,7 +662,7 @@ class QuickBallHandler(
         val pill = pillView ?: return
         val params = pillParams ?: return
 
-        val pillWidth = (settings.getQuickBallPillTouchWidth() * density).roundToInt()
+        val pillWidth = computePillWindowWidthPx()
         val pillHeight = (settings.getQuickBallPillHeight() * density).roundToInt()
         val (screenWidth, _) = getScreenDimensions()
 
@@ -614,6 +670,9 @@ class QuickBallHandler(
         params.height = pillHeight
         params.x = if (isOnRight) screenWidth - pillWidth else 0
         params.y = fabY + (fabSizePx - pillHeight) / 2
+        if (!isExpanded) {
+            pill.alpha = 1.0f
+        }
 
         pill.update()
         updateViewLayoutSafe(pill, params)
@@ -621,9 +680,6 @@ class QuickBallHandler(
 
     private fun executeGestureAction(gestureName: String) {
         if (!settings.isQuickBallGesturesEnabled()) return
-        if (settings.isQuickBallHaptic()) {
-            IslandHaptics.commit(service)
-        }
         val action = settings.getQuickBallGestureAction(gestureName) ?: return
         executeAction(action)
         resetInactivityTimer()
@@ -676,8 +732,9 @@ class QuickBallHandler(
                 removeMenuWindow()
                 if (keyguardManager?.isKeyguardLocked == true) {
                     stashFab(animated = false)
-                } else {
-                    resetInactivityTimer()
+                } else if (pillView == null) {
+                    val minDelay = if (settings.isQuickBallHoldToMoveEnabled()) 1500L else null
+                    resetInactivityTimer(minDelayMs = minDelay)
                 }
             },
             onActionClicked = { action ->
@@ -697,16 +754,23 @@ class QuickBallHandler(
                 WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
         }
 
-        addViewSafe(menuView ?: return, menuParams ?: return)
+        if (!addViewSafe(menuView ?: return, menuParams ?: return)) {
+            menuView = null
+            menuParams = null
+            isExpanded = false
+            fabView?.setExpanded(false)
+            pillView?.alpha = 1.0f
+            return
+        }
         menuView?.animateExpand(isFast = isFlick)
     }
 
     private fun collapseMenu() {
         Log.d(TAG, "collapseMenu() called, isExpanded=$isExpanded")
+        pillView?.alpha = 1.0f
         if (!isExpanded) return
         isExpanded = false
         fabView?.setExpanded(false)
-        pillView?.alpha = 1.0f
 
         menuParams?.let { params ->
             params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
@@ -820,10 +884,34 @@ class QuickBallHandler(
 
     /* -------------------- Helpers & Calculations -------------------- */
 
-    private fun resetInactivityTimer() {
+    private fun revealFabDuringFlick() {
+        stopInactivityTimer()
+        fabAnimator?.cancel()
+        isStashing = false
+        if (fabView == null || fabView?.isAttachedToWindow == false) {
+            removeFabWindow()
+            createFabWindow()
+        }
+        val view = fabView ?: return
+        val params = fabParams ?: return
+        val (screenWidth, _) = getScreenDimensions()
+        val targetX = getEdgeX(screenWidth)
+        fabX = targetX
+        params.x = targetX
+        params.y = fabY
+        view.visibility = View.VISIBLE
+        view.alpha = 1.0f
+        isStashed = false
+        updateViewLayoutSafe(view, params)
+    }
+
+    private fun resetInactivityTimer(minDelayMs: Long? = null) {
         stopInactivityTimer()
         if (settings.isQuickBallStickToEdge() && !isExpanded) {
-            val delay = settings.getQuickBallStashDelay().coerceIn(500L, 8000L)
+            var delay = settings.getQuickBallStashDelay().coerceIn(500L, 8000L)
+            if (minDelayMs != null) {
+                delay = maxOf(delay, minDelayMs)
+            }
             handler.postDelayed(stashRunnable, delay)
         }
     }
@@ -894,23 +982,40 @@ class QuickBallHandler(
         }
     }
 
-    private fun addViewSafe(view: View, params: WindowManager.LayoutParams) {
-        try {
+    private fun addViewSafe(view: View, params: WindowManager.LayoutParams): Boolean {
+        return try {
             windowManager.addView(view, params)
+            true
         } catch (e: WindowManager.BadTokenException) {
             Log.w(TAG, "BadTokenException for overlay type ${params.type}, attempting fallback", e)
             if (params.type == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY &&
-                android.provider.Settings.canDrawOverlays(service)) {
+                android.provider.Settings.canDrawOverlays(service)
+            ) {
                 params.type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                 try {
                     windowManager.addView(view, params)
+                    true
                 } catch (e2: Exception) {
                     Log.e(TAG, "Fallback to TYPE_APPLICATION_OVERLAY failed", e2)
+                    scheduleVisibilityRetry()
+                    false
                 }
+            } else {
+                scheduleVisibilityRetry()
+                false
             }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to add window", e)
+            false
         }
+    }
+
+    private fun scheduleVisibilityRetry() {
+        handler.postDelayed({
+            if (settings.isQuickBallEnabled()) {
+                refreshBallVisibility()
+            }
+        }, 400L)
     }
 
     private fun updateViewLayoutSafe(view: View, params: ViewGroup.LayoutParams?) {

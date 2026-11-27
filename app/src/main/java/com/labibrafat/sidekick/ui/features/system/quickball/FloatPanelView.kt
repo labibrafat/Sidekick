@@ -59,6 +59,7 @@ class FloatPanelView(
         private const val ANIMATION_DURATION = 260L
         private const val STAGGER_DELAY = 18L
         private val OVERSHOOT = OvershootInterpolator(0.9f)
+        private val HOVER_OVERSHOOT = OvershootInterpolator(2.0f)
         private val DECELERATE = DecelerateInterpolator(1.0f)
     }
 
@@ -215,14 +216,16 @@ class FloatPanelView(
                 itemViews[currentHoveredIndex].animate()
                     .scaleX(1.0f)
                     .scaleY(1.0f)
-                    .setDuration(120L)
+                    .setDuration(140L)
+                    .setInterpolator(DECELERATE)
                     .start()
             }
             if (newHovered in itemViews.indices) {
                 itemViews[newHovered].animate()
-                    .scaleX(1.22f)
-                    .scaleY(1.22f)
-                    .setDuration(140L)
+                    .scaleX(1.24f)
+                    .scaleY(1.24f)
+                    .setDuration(170L)
+                    .setInterpolator(HOVER_OVERSHOOT)
                     .start()
                 if (settings.isQuickBallHaptic()) {
                     IslandHaptics.dragStep(context)
@@ -238,7 +241,8 @@ class FloatPanelView(
             itemViews[currentHoveredIndex].animate()
                 .scaleX(1.0f)
                 .scaleY(1.0f)
-                .setDuration(120L)
+                .setDuration(140L)
+                .setInterpolator(DECELERATE)
                 .start()
         }
         currentHoveredIndex = -1
@@ -248,9 +252,6 @@ class FloatPanelView(
         val selectedIndex = currentHoveredIndex
         clearHover()
         if (selectedIndex in actions.indices) {
-            if (settings.isQuickBallHaptic()) {
-                IslandHaptics.commit(context)
-            }
             onActionClicked(actions[selectedIndex])
             return true
         }
@@ -357,9 +358,6 @@ class FloatPanelView(
                     setOnClickListener {
                         if (!isCollapsing) {
                             clearHover()
-                            if (settings.isQuickBallHaptic()) {
-                                IslandHaptics.commit(context)
-                            }
                             onActionClicked(action)
                         }
                     }

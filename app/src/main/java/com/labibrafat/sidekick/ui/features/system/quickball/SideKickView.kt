@@ -110,6 +110,7 @@ class SideKickView @JvmOverloads constructor(
         val borderColorWithAlpha = (colors.borderColor and 0x00FFFFFF) or (alphaInt shl 24)
 
         val strokeWidthPx = (settings.getQuickBallPillThickness() * density).coerceAtLeast(1f)
+        val edgeOffsetPx = settings.getQuickBallPillEdgeOffset() * density
         val pillStyle = QuickBallPillStyle.fromName(settings.getQuickBallPillStyle())
 
         when (pillStyle) {
@@ -122,7 +123,7 @@ class SideKickView @JvmOverloads constructor(
             QuickBallPillStyle.IOS_CAPSULE -> {
                 val capsuleWidth = (strokeWidthPx * 1.35f).coerceIn(4f * density, 9f * density)
                 val capsuleHeight = (h * 0.72f).coerceAtLeast(16f * density)
-                val margin = 2.5f * density
+                val margin = 2.5f * density + edgeOffsetPx
                 val top = (h - capsuleHeight) / 2f
                 val bottom = (h + capsuleHeight) / 2f
                 val left = if (onRight) w - capsuleWidth - margin else margin
@@ -144,8 +145,8 @@ class SideKickView @JvmOverloads constructor(
                 val barHeight = (h * 0.62f).coerceAtLeast(14f * density)
                 val top = (h - barHeight) / 2f
                 val bottom = (h + barHeight) / 2f
-                val left = if (onRight) w - barWidth else 0f
-                val right = if (onRight) w else barWidth
+                val left = if (onRight) w - barWidth - edgeOffsetPx else edgeOffsetPx
+                val right = if (onRight) w - edgeOffsetPx else edgeOffsetPx + barWidth
                 val radius = barWidth / 2f
 
                 fillPaint.color = pillColorWithAlpha
@@ -165,38 +166,45 @@ class SideKickView @JvmOverloads constructor(
                 val bottom = (h + tabHeight) / 2f
                 val cornerRadius = 6f * density
 
-                path.reset()
-                val left: Float
-                val right: Float
-                if (onRight) {
-                    left = w - tabWidth
-                    right = w
-                    path.moveTo(right, top)
-                    path.lineTo(left + cornerRadius, top)
-                    path.quadTo(left, top, left, top + cornerRadius)
-                    path.lineTo(left, bottom - cornerRadius)
-                    path.quadTo(left, bottom, left + cornerRadius, bottom)
-                    path.lineTo(right, bottom)
-                    path.close()
+                val left = if (onRight) w - tabWidth - edgeOffsetPx else edgeOffsetPx
+                val right = if (onRight) w - edgeOffsetPx else edgeOffsetPx + tabWidth
+
+                if (edgeOffsetPx > 1f * density) {
+                    fillPaint.color = pillColorWithAlpha
+                    canvas.drawRoundRect(left, top, right, bottom, cornerRadius, cornerRadius, fillPaint)
+                    if (borderWidthPx > 0f) {
+                        borderPaint.color = borderColorWithAlpha
+                        borderPaint.strokeWidth = borderWidthPx
+                        canvas.drawRoundRect(left, top, right, bottom, cornerRadius, cornerRadius, borderPaint)
+                    }
                 } else {
-                    left = 0f
-                    right = tabWidth
-                    path.moveTo(left, top)
-                    path.lineTo(right - cornerRadius, top)
-                    path.quadTo(right, top, right, top + cornerRadius)
-                    path.lineTo(right, bottom - cornerRadius)
-                    path.quadTo(right, bottom, right - cornerRadius, bottom)
-                    path.lineTo(left, bottom)
-                    path.close()
-                }
+                    path.reset()
+                    if (onRight) {
+                        path.moveTo(right, top)
+                        path.lineTo(left + cornerRadius, top)
+                        path.quadTo(left, top, left, top + cornerRadius)
+                        path.lineTo(left, bottom - cornerRadius)
+                        path.quadTo(left, bottom, left + cornerRadius, bottom)
+                        path.lineTo(right, bottom)
+                        path.close()
+                    } else {
+                        path.moveTo(left, top)
+                        path.lineTo(right - cornerRadius, top)
+                        path.quadTo(right, top, right, top + cornerRadius)
+                        path.lineTo(right, bottom - cornerRadius)
+                        path.quadTo(right, bottom, right - cornerRadius, bottom)
+                        path.lineTo(left, bottom)
+                        path.close()
+                    }
 
-                fillPaint.color = pillColorWithAlpha
-                canvas.drawPath(path, fillPaint)
+                    fillPaint.color = pillColorWithAlpha
+                    canvas.drawPath(path, fillPaint)
 
-                if (borderWidthPx > 0f) {
-                    borderPaint.color = borderColorWithAlpha
-                    borderPaint.strokeWidth = borderWidthPx
-                    canvas.drawPath(path, borderPaint)
+                    if (borderWidthPx > 0f) {
+                        borderPaint.color = borderColorWithAlpha
+                        borderPaint.strokeWidth = borderWidthPx
+                        canvas.drawPath(path, borderPaint)
+                    }
                 }
 
                 // Inner chevron (< or >)
@@ -225,8 +233,8 @@ class SideKickView @JvmOverloads constructor(
                 val tabHeight = (h * 0.78f).coerceAtLeast(18f * density)
                 val top = (h - tabHeight) / 2f
                 val bottom = (h + tabHeight) / 2f
-                val left = if (onRight) w - tabWidth else 0f
-                val right = if (onRight) w else tabWidth
+                val left = if (onRight) w - tabWidth - edgeOffsetPx else edgeOffsetPx
+                val right = if (onRight) w - edgeOffsetPx else edgeOffsetPx + tabWidth
                 val radius = tabWidth / 2f
 
                 fillPaint.color = pillColorWithAlpha
@@ -250,8 +258,8 @@ class SideKickView @JvmOverloads constructor(
 
             QuickBallPillStyle.NOTHING_GLYPH -> {
                 val dashWidth = strokeWidthPx.coerceIn(3.5f * density, 6f * density)
-                val left = if (onRight) w - dashWidth else 0f
-                val right = if (onRight) w else dashWidth
+                val left = if (onRight) w - dashWidth - edgeOffsetPx else edgeOffsetPx
+                val right = if (onRight) w - edgeOffsetPx else edgeOffsetPx + dashWidth
                 val radius = dashWidth / 2f
                 val mainHeight = (h * 0.4f).coerceAtLeast(10f * density)
                 val mainTop = (h - mainHeight) / 2f
@@ -279,7 +287,15 @@ class SideKickView @JvmOverloads constructor(
                 val cy = h / 2f
 
                 fillPaint.color = pillColorWithAlpha
-                if (onRight) {
+                if (edgeOffsetPx > 1f * density) {
+                    val cx = if (onRight) w - radius - edgeOffsetPx else edgeOffsetPx + radius
+                    canvas.drawCircle(cx, cy, radius, fillPaint)
+                    if (borderWidthPx > 0f) {
+                        borderPaint.color = borderColorWithAlpha
+                        borderPaint.strokeWidth = borderWidthPx
+                        canvas.drawCircle(cx, cy, radius, borderPaint)
+                    }
+                } else if (onRight) {
                     rectF.set(w - diameter, cy - radius, w + diameter, cy + radius)
                     canvas.drawArc(rectF, 90f, 180f, true, fillPaint)
                     if (borderWidthPx > 0f) {
@@ -311,19 +327,20 @@ class SideKickView @JvmOverloads constructor(
         if (w == 0f || h == 0f) return
 
         val strokeWidthPx = settings.getQuickBallPillThickness() * density
+        val edgeOffsetPx = settings.getQuickBallPillEdgeOffset() * density
         val halfStroke = strokeWidthPx / 2f
         val topBound = halfStroke
         val bottomBound = h - halfStroke
 
         if (onRight) {
-            val centerX = w
-            val leftBound = w - visiblePillWidthPx
+            val centerX = w - edgeOffsetPx
+            val leftBound = w - visiblePillWidthPx - edgeOffsetPx
             val rightBound = 2f * centerX - leftBound
             rectF.set(leftBound, topBound, rightBound, bottomBound)
             startAngle = 90f + arcIndentAngle
         } else {
-            val centerX = 0f
-            val rightBound = visiblePillWidthPx
+            val centerX = edgeOffsetPx
+            val rightBound = visiblePillWidthPx + edgeOffsetPx
             val leftBound = 2f * centerX - rightBound
             rectF.set(leftBound, topBound, rightBound, bottomBound)
             startAngle = 270f + arcIndentAngle
@@ -408,6 +425,7 @@ class SideKickView @JvmOverloads constructor(
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
+        isFlicking = false
         gestureDetector.cleanup()
     }
 }
