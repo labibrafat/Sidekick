@@ -3,206 +3,32 @@
     <string name="app_name">Sidekick</string>
     <string name="accessibility_service_description">Sidekick provides an edge companion dock, fluid gestures, and quick radial shortcuts across any app or screen.</string>
 
-    <string name="action_home">Home</string>
-    <string name="action_back">Back</string>
-    <string name="action_recents">Recents</string>
-    <string name="action_notifications">Notifications</string>
-    <string name="action_quick_settings">Quick Settings</string>
-    <string name="action_lock_screen">Lock Screen</string>
-    <string name="action_power_menu">Power Menu</string>
-    <string name="action_flashlight">Flashlight</string>
-    <string name="action_screenshot">Screenshot</string>
-    <string name="action_split_screen">Split Screen</string>
-    <string name="action_volume_panel">Volume Panel</string>
-    <string name="action_none">None</string>
-
-    
-    <string name="sidekick_enabled">Enable Sidekick</string>
-    <string name="sidekick_enabled_desc">Show the assistive edge pill &amp; radial shortcuts</string>
-    <string name="permissions_required">Permissions Required</string>
-    <string name="permission_accessibility">Accessibility Service</string>
-    <string name="permission_accessibility_desc">Enables system navigation shortcuts and lock screen</string>
-    <string name="permission_overlay">Display Over Other Apps</string>
-    <string name="permission_overlay_desc">Allows Sidekick to float over other apps and games</string>
-    <string name="permission_granted">Granted</string>
-    <string name="permission_grant">Grant</string>
-
-    
-    <string name="pill_style">Pill Style</string>
-    <string name="flick_to_select">Flick to Select</string>
-    <string name="flick_to_select_desc">Swipe inward from the pill or ball directly to a shortcut</string>
-    <string name="hold_to_move">Hold to Move</string>
-    <string name="hold_to_move_desc">Hold the ball before dragging to prevent accidental movement</string>
-    <string name="stick_to_edge">Stick to Edge &amp; Stash</string>
-    <string name="stick_to_edge_desc">Dock the ball into the edge pill after a period of inactivity</string>
-    <string name="haptics">Haptic Feedback</string>
-    <string name="haptics_desc">Vibrate during gestures, selection, and hold-to-move</string>
-
-    
-    <string name="theming">Appearance &amp; Colors</string>
-    <string name="theme_dynamic">Dynamic</string>
-    <string name="theme_presets">Presets</string>
-    <string name="theme_custom">Custom</string>
-    <string name="ball_style">Ball Style</string>
-    <string name="connector_style">Connector Style</string>
-    <string name="high_contrast_border">High Contrast Border</string>
-
-    <string name="sidekick_color_mode_dynamic">Dynamic (Material You)</string>
-    <string name="sidekick_color_mode_preset">Preset Palettes</string>
-    <string name="sidekick_color_mode_custom">Custom Accent</string>
-
-    <string name="sidekick_style_classic">Classic</string>
-    <string name="sidekick_style_outline">Outline</string>
-    <string name="sidekick_style_squircle">Squircle</string>
-    <string name="sidekick_style_neon">Neon</string>
-    <string name="sidekick_style_minimal">Minimal</string>
-
-    <string name="sidekick_pill_style_miui">Xiaomi Arc</string>
-    <string name="sidekick_pill_style_miui_desc">Subtle curved arc hugging the bezel, inspired by MIUI / HyperOS</string>
-    <string name="sidekick_pill_style_ios">iOS Capsule</string>
-    <string name="sidekick_pill_style_ios_desc">Rounded floating vertical pill</string>
-    <string name="sidekick_pill_style_android">Android Bar</string>
-    <string name="sidekick_pill_style_android_desc">Native slim edge bar</string>
-    <string name="sidekick_pill_style_samsung">Samsung Edge</string>
-    <string name="sidekick_pill_style_samsung_desc">Curved edge tab with directional chevron</string>
-    <string name="sidekick_pill_style_oneplus">OnePlus Shelf</string>
-    <string name="sidekick_pill_style_oneplus_desc">Rounded slider tab with centered accent stripe</string>
-    <string name="sidekick_pill_style_nothing">Nothing Dot-Matrix</string>
-    <string name="sidekick_pill_style_nothing_desc">Industrial multi-dot glyph array</string>
-    <string name="sidekick_pill_style_dot">Minimal Squeeze</string>
-    <string name="sidekick_pill_style_dot_desc">Ultra-compact semi-circular dot</string>
-<string name="diy_action_open_activity">Open Activity</string>
-    <string name="diy_action_hilight">Hilight Effect</string>
     <string name="diy_action_toggle_dnd">Toggle Do Not Disturb</string>
-    <string name="diy_action_set_mode">Set Mode</string>
     <string name="diy_action_open_camera">Open Camera</string>
     <string name="diy_action_open_video_camera">Open Video Camera</string>
-    <string name="diy_action_open_qr_scanner">Open QR Code Scanner</string>
-    <string name="perm_notif_policy_title">Do Not Disturb access</string>
-    <string name="perm_notif_policy_desc">Required to cycle between sound, vibrate and mute modes</string>
-    <string name="perm_usage_stats_title">Usage Stats</string>
-    <string name="perm_usage_stats_desc">Required to detect which apps are currently in the foreground to avoid freezing them</string>
-    <string name="perm_usage_stats_desc_app_lock">Required to detect foreground apps for App Lock features when accessibility is not used.</string>
-    <string name="perm_notif_listener_desc_freeze">Required to detect playing media and active notifications to avoid freezing them</string>
-    <string name="perm_notif_listener_title">Notification Listener</string>
-    <string name="perm_notif_listener_desc_maps">Requires notification listener access to monitor Google Maps navigation status and enable power saving when not navigatiing.</string>
-    <string name="perm_notif_listener_desc_lighting">Requires notification listener access to detect new notifications and trigger edge lighting.</string>
-    <string name="perm_notif_listener_desc_snooze">Requires notification listener access to monitor and snooze unwanted system notifications.</string>
     <string name="perm_accessibility_title">Accessibility Service</string>
     <string name="perm_accessibility_desc_common">Required for App Lock, Screen off widget and other features to detect interactions</string>
-    <string name="perm_accessibility_desc_lighting">Required to trigger notification lighting on new notifications</string>
-    <string name="perm_default_browser_title">Default Browser</string>
-    <string name="perm_default_browser_desc">Required to handle links efficiently</string>
-    <string name="perm_install_packages_title">Install Unknown Apps</string>
-    <string name="perm_install_packages_desc">Required to automatically download and install application updates.</string>
-    <string name="perm_accessibility_desc_remap">Required to intercept hardware button events</string>
-    <string name="perm_accessibility_desc_duo">Required to display the ambient indicator overlay around the camera cutout.</string>
-    <string name="perm_accessibility_desc_night_light">Needed to monitor foreground applications.</string>
-    <string name="perm_write_settings_title">Modify System Settings</string>
-    <string name="perm_write_settings_desc">Required to toggle Adaptive Brightness and other system settings</string>
-    <string name="perm_overlay_title">Overlay Permission</string>
-    <string name="perm_overlay_desc">Required to display the notification lighting overlay on the screen</string>
-    <string name="perm_device_admin_title">Device Administrator</string>
-    <string name="perm_device_admin_desc">Required to hard-lock the device (disabling biometrics) on unauthorized access attempts</string>
     <string name="perm_action_grant">Grant Permission</string>
-    <string name="perm_action_copy_adb">Copy ADB</string>
-    <string name="perm_action_check">Check</string>
     <string name="perm_action_enable">Enable in Settings</string>
-    <string name="perm_action_how_to">How to grant</string>
-    <string name="perm_action_granted">Granted</string>
-    <string name="perm_battery_optimization_title">Battery Optimization</string>
-    <string name="perm_battery_optimization_desc">Ensure the service is not killed by the system to save power.</string>
 
-    
     <string name="label_enabled">Enabled</string>
     <string name="diy_action_haptic">Vibrate</string>
-    <string name="diy_action_notification">Show Notification</string>
-    <string name="diy_action_remove_notification">Remove Notification</string>
-    <string name="diy_action_flashlight_on">Turn On Flashlight</string>
-    <string name="diy_action_flashlight_off">Turn Off Flashlight</string>
-    <string name="diy_action_flashlight_toggle">Toggle Flashlight</string>
-    <string name="diy_action_low_power_on">Turn On Low Power Mode</string>
-    <string name="diy_action_caffeinate_on">Turn On Caffeinate</string>
-    <string name="diy_action_caffeinate_off">Turn Off Caffeinate</string>
-    <string name="diy_action_wait">Wait</string>
-    <string name="diy_action_send_notification">Send notification</string>
-    <string name="diy_action_low_power_off">Turn Off Low Power Mode</string>
-    <string name="diy_action_set_charging_mode">Set Charging Mode</string>
-    <string name="diy_action_notification_lighting">Trigger notification lighting</string>
-    <string name="diy_action_wifi_on">Turn On WiFi</string>
-    <string name="diy_action_wifi_off">Turn Off WiFi</string>
-    <string name="diy_action_wifi_toggle">Toggle WiFi</string>
-    <string name="diy_action_cellular_on">Turn On Cellular Data</string>
-    <string name="diy_action_cellular_off">Turn Off Cellular Data</string>
-    <string name="diy_action_cellular_toggle">Toggle Cellular Data</string>
-    <string name="diy_action_state_unknown">%1$s: couldn\'t read the current state</string>
-    <string name="diy_action_auto_brightness_on">Turn On Auto Brightness</string>
-    <string name="diy_action_auto_brightness_off">Turn Off Auto Brightness</string>
-    <string name="diy_action_auto_brightness_toggle">Toggle Auto Brightness</string>
-    <string name="diy_action_freeze_apps">Freeze Apps</string>
-    <string name="diy_action_unfreeze_apps">Unfreeze Apps</string>
-    <string name="diy_action_dim_wallpaper">Dim Wallpaper</string>
-    <string name="diy_action_screen_off">Screen Off</string>
     <string name="diy_action_media_play_pause">Media Play/Pause</string>
     <string name="diy_action_media_next">Media Next</string>
     <string name="diy_action_media_previous">Media Previous</string>
     <string name="diy_action_ai_assistant">AI Assistant</string>
-    <string name="diy_action_take_screenshot">Take Screenshot</string>
     <string name="diy_action_toggle_media_volume">Toggle Media Volume</string>
-    <string name="diy_action_set_volume">Set Volume</string>
     <string name="diy_action_cycle_sound_modes">Cycle Sound Modes</string>
     <string name="diy_action_toggle_mute">Toggle Mute</string>
     <string name="diy_action_toggle_vibrate">Toggle Vibrate</string>
-    <string name="diy_action_like_current_song">Like Current Song</string>
-    <string name="diy_action_open_now_playing_app">Open now playing app</string>
-    <string name="diy_action_circle_to_search">Circle to Search</string>
-    <string name="diy_action_pin_app">Pin Foreground App</string>
     <string name="diy_action_split_screen">Toggle Split Screen</string>
-    <string name="diy_action_freeze_tag">Freeze by Tags</string>
     <string name="diy_action_open_app">Open App</string>
-    <string name="diy_action_duo_turnon">Turn On Duo</string>
-    <string name="diy_action_duo_turnoff">Turn Off Duo</string>
-    <string name="diy_action_duo_toggle">Toggle Duo</string>
-    <string name="diy_action_island_turnon">Turn On Island</string>
-    <string name="diy_action_island_turnoff">Turn Off Island</string>
-    <string name="diy_action_island_toggle">Toggle Island</string>
-    <string name="diy_action_overlay_control">Overlays</string>
-    <string name="diy_action_statusglance_turnon">Turn On Status Glance</string>
-    <string name="diy_action_statusglance_turnoff">Turn Off Status Glance</string>
-    <string name="diy_action_statusglance_toggle">Toggle Status Glance</string>
-    <string name="diy_action_hotspot_on">Turn On Hotspot</string>
-    <string name="diy_action_hotspot_off">Turn Off Hotspot</string>
-    <string name="diy_action_hotspot_toggle">Toggle Hotspot</string>
-    <string name="action_delete">Delete</string>
-    <string name="diy_action_device_effects">Device Effects</string>
-    <string name="diy_action_sound_mode">Sound Mode</string>
-    <string name="diy_action_custom_settings">Custom Settings</string>
-    <string name="perm_device_admin_explanation">Required to hard-lock the device when unauthorized network changes are attempted on lock screen.</string>
-    <string name="perm_location_title">Location</string>
-    <string name="perm_location_desc">Used to detect arrival at your destination.</string>
-    <string name="perm_bg_location_title">Background Location</string>
-    <string name="perm_bg_location_desc">Required to monitor your arrival while the app is closed or the screen is off.</string>
-    <string name="perm_nearby_devices_title">Nearby Devices</string>
-    <string name="perm_nearby_devices_desc">Required to detect and retrieve battery information from Bluetooth accessories</string>
 
-    <string name="perm_bubbles_title">Floating Bubbles</string>
-    <string name="perm_sensitive_notifications_title">Read sensitive notifications</string>
-    <string name="perm_sensitive_notifications_desc">Android hides one-time codes from notification listeners. Sidekick needs this access to show codes on the island.</string>
-    <string name="perm_bubbles_desc">Allow web previews to open in floating conversation bubbles above other apps</string>
     <string name="feat_quick_ball_title">Quick Ball</string>
-    <string name="feat_quick_ball_desc">Floating assistive touch shortcuts docked to the screen edge</string>
-    <string name="about_desc_quick_ball">A floating assistive touch dock that snaps to the screen edge, providing quick one-handed access to navigation, screen capture, locking, and system shortcuts.\n\nTap or swipe outward to expand the shortcut menu. Drag along the edge to reposition.</string>
     <string name="quick_ball_enable_title">Enable Quick Ball</string>
     <string name="quick_ball_enable_desc">Show floating shortcut ball on screen edge</string>
     <string name="quick_ball_slots_section">Shortcuts &amp; Radial Menu</string>
-    <string name="quick_ball_slot_1">Slot 1 (Top)</string>
-    <string name="quick_ball_slot_2">Slot 2</string>
-    <string name="quick_ball_slot_3">Slot 3 (Center)</string>
-    <string name="quick_ball_slot_4">Slot 4</string>
-    <string name="quick_ball_slot_5">Slot 5 (Bottom)</string>
-    <string name="quick_ball_slot_n">Slot %1$d</string>
     <string name="quick_ball_add_slot">Add Shortcut Slot</string>
-    <string name="quick_ball_remove_slot">Remove Shortcut Slot</string>
     <string name="quick_ball_connector_style">Connector Style</string>
     <string name="quick_ball_connector_none">None</string>
     <string name="quick_ball_connector_line">Solid Line</string>
@@ -240,7 +66,7 @@
     <string name="quick_ball_action_hud_desc">Show a floating semi-transparent pill at top of screen on action execution</string>
     <string name="quick_ball_action_hud_duration_title">Pop-up Display Duration</string>
     <string name="quick_ball_hold_to_move_duration_title">Hold-to-Move Delay</string>
-    <string name="quick_ball_hold_to_move_duration_desc">Hold duration on the ball or center × button before drag engages (0.2s–1.2s)</string>
+    <string name="quick_ball_hold_to_move_duration_desc">Hold duration on the ball or center Ã— button before drag engages (0.2sâ€“1.2s)</string>
     <string name="quick_ball_gesture_double_tap">Double Tap</string>
     <string name="quick_ball_gesture_triple_tap">Triple Tap</string>
     <string name="quick_ball_gesture_long_press">Long Press</string>
@@ -250,8 +76,6 @@
     <string name="quick_ball_behavior_section">Behavior</string>
     <string name="quick_ball_stick_to_edge_title">Stick to Screen Edge</string>
     <string name="quick_ball_stick_to_edge_desc">Automatically snap ball to the nearest edge and stash when idle</string>
-    <string name="quick_ball_lock_position_title">Lock Position</string>
-    <string name="quick_ball_lock_position_desc">Lock floating ball position in place to prevent accidental drags</string>
     <string name="quick_ball_hide_landscape_title">Hide in Landscape</string>
     <string name="quick_ball_hide_landscape_desc">Automatically hide when phone is in landscape mode</string>
     <string name="quick_ball_show_lockscreen_title">Show on Lock Screen</string>
@@ -261,15 +85,12 @@
     <string name="quick_ball_vibration_title">Haptic Feedback</string>
     <string name="quick_ball_vibration_desc">Tactile haptic feedback when tapping buttons and executing gestures</string>
 
-    
     <string name="quick_ball_color_section">Colors &amp; Styling</string>
     <string name="quick_ball_color_mode_title">Color Theme</string>
-    <string name="quick_ball_color_mode_desc">Choose dynamic wallpaper accent or custom colors</string>
     <string name="quick_ball_color_mode_dynamic">Dynamic (Wallpaper Accent)</string>
     <string name="quick_ball_color_mode_preset">Preset Themes</string>
     <string name="quick_ball_color_mode_custom">Custom Accent</string>
     <string name="quick_ball_preset_theme_title">Preset Theme</string>
-    <string name="quick_ball_preset_theme_desc">Choose from 57 crafted theme color palettes</string>
     <string name="quick_ball_custom_color_title">Custom Accent Color</string>
     <string name="quick_ball_connector_width_title">Connector Line Width</string>
     <string name="quick_ball_menu_size_title">Shortcut Button Size</string>
@@ -282,14 +103,12 @@
     <string name="haptic_medium">Medium</string>
     <string name="haptic_strong">Strong</string>
     <string name="quick_ball_style_title">Ball Style</string>
-    <string name="quick_ball_style_desc">Visual appearance and shape of the floating ball</string>
     <string name="quick_ball_style_classic">Classic FAB</string>
     <string name="quick_ball_style_outline">Glass Outline</string>
     <string name="quick_ball_style_squircle">Expressive Squircle</string>
     <string name="quick_ball_style_neon">Neon Rim</string>
     <string name="quick_ball_style_minimal">Minimal Dot</string>
     <string name="quick_ball_pill_style_title">Pill Style</string>
-    <string name="quick_ball_pill_style_desc">Visual design of the stashed edge handle</string>
     <string name="quick_ball_pill_style_miui">Xiaomi MIUI Arc</string>
     <string name="quick_ball_pill_style_miui_desc">Curved inward arc stroke along the bezel</string>
     <string name="quick_ball_pill_style_ios">Apple iOS Capsule</string>
@@ -306,22 +125,18 @@
     <string name="quick_ball_pill_style_dot_desc">Compact minimalist edge bead inspired by Apple Dynamic Island</string>
     <string name="quick_ball_delete_slot">Delete shortcut slot %1$d</string>
 
-    
     <string name="quick_ball_stash_delay_title">Auto-Collapse Delay</string>
     <string name="quick_ball_stash_delay_desc">Time before floating ball stashes back to edge pill</string>
     <string name="quick_ball_shortcut_style_title">Shortcut Display Style</string>
-    <string name="quick_ball_shortcut_style_desc">How application icons and shortcut buttons are rendered</string>
     <string name="quick_ball_shortcut_style_full_bleed">Full-Bleed Circular (App Icons)</string>
     <string name="quick_ball_shortcut_style_container">Framed Surface Badges</string>
     <string name="quick_ball_shortcut_style_monochrome">Monochrome Material You</string>
     <string name="quick_ball_icon_pack_title">System Icon Pack</string>
-    <string name="quick_ball_icon_pack_desc">Icon set used for system and utility shortcuts</string>
     <string name="quick_ball_icon_pack_material">Material Rounded</string>
     <string name="quick_ball_icon_pack_classic">Classic QuickBall</string>
     <string name="quick_ball_radius_title">Menu Arc Radius</string>
     <string name="quick_ball_radius_desc">Distance between the ball and expanded shortcut buttons</string>
 
-    
     <string name="diy_action_back">Back</string>
     <string name="diy_action_home">Home</string>
     <string name="diy_action_recents">Recent Apps</string>
@@ -330,7 +145,6 @@
     <string name="diy_action_power_dialog">Power Menu</string>
     <string name="diy_action_lock_screen">Lock Screen</string>
 
-    
     <string name="quick_ball_categories_header">Customization Folders</string>
     <string name="quick_ball_menu_shortcuts_title">Shortcuts &amp; Radial Menu</string>
     <string name="quick_ball_menu_shortcuts_subtitle">Radial dial preview, slot actions, and fluid reordering</string>
@@ -343,7 +157,6 @@
     <string name="quick_ball_menu_behavior_title">Behavior &amp; Triggers</string>
     <string name="quick_ball_menu_behavior_subtitle">Auto-stash timer, action HUD, edge stick, and app exclusion</string>
 
-    
     <string name="quick_ball_color_mode_dynamic_short">Dynamic</string>
     <string name="quick_ball_color_mode_preset_short">Presets</string>
     <string name="quick_ball_color_mode_custom_short">Custom</string>
@@ -361,22 +174,17 @@
     <string name="action_show_granted">Show granted</string>
     <string name="action_show_top_apps">Show only top apps</string>
     <string name="action_unpin">Unpin from Favorites</string>
-    <string name="action_view_all">View all</string>
     <string name="action_what_is_this">What is this?</string>
     <string name="content_desc_drag_reorder">Drag to reorder</string>
     <string name="content_desc_settings">Settings</string>
     <string name="diy_category_apps">Apps</string>
-    <string name="diy_category_connectivity">Connectivity &amp; Network</string>
     <string name="diy_category_display">Display &amp; Screen</string>
-    <string name="diy_category_pixel_shortcuts">Pixel shortcuts</string>
     <string name="diy_category_sound_media">Sound &amp; Media</string>
     <string name="diy_category_system">System</string>
-    <string name="diy_set_keyboard_title">Set Keyboard</string>
     <string name="duo_action_none">None</string>
     <string name="duo_action_pick_title">Pick action</string>
     <string name="duo_battery_charging_color_auto">Auto charging speed</string>
     <string name="error_loading_apps">Error loading apps: %1$s</string>
-    <string name="essential_search_label">Essential Search</string>
     <string name="label_beta">BETA</string>
     <string name="label_legacy">Legacy</string>
     <string name="label_search">Search</string>
@@ -390,15 +198,6 @@
     <string name="diy_action_toggle_flashlight">Toggle flashlight</string>
     <string name="diy_action_turn_on_flashlight">Turn on flashlight</string>
     <string name="diy_action_turn_off_flashlight">Turn off flashlight</string>
-    <string name="diy_action_turn_on_wifi">Turn on Wi-Fi</string>
-    <string name="diy_action_turn_off_wifi">Turn off Wi-Fi</string>
-    <string name="diy_action_toggle_wifi">Toggle Wi-Fi</string>
-    <string name="diy_action_turn_on_cellular">Turn on cellular data</string>
-    <string name="diy_action_turn_off_cellular">Turn off cellular data</string>
-    <string name="diy_action_toggle_cellular">Toggle cellular data</string>
-    <string name="diy_action_turn_on_hotspot">Turn on hotspot</string>
-    <string name="diy_action_turn_off_hotspot">Turn off hotspot</string>
-    <string name="diy_action_toggle_hotspot">Toggle hotspot</string>
     <string name="diy_action_turn_on_auto_brightness">Turn on auto brightness</string>
     <string name="diy_action_turn_off_auto_brightness">Turn off auto brightness</string>
     <string name="diy_action_toggle_auto_brightness">Toggle auto brightness</string>
@@ -415,7 +214,7 @@
     <string name="app_theme_pitch_black_desc">Use pure black surfaces in dark mode</string>
 
     <string name="quick_ball_hold_to_move_title">Hold to Drag &amp; Reposition</string>
-    <string name="quick_ball_hold_to_move_desc">Hold the floating ball or center × button (when shortcuts are open) to drag and reposition along screen edges</string>
+    <string name="quick_ball_hold_to_move_desc">Hold the floating ball or center Ã— button (when shortcuts are open) to drag and reposition along screen edges</string>
     <string name="quick_ball_pill_edge_offset_title">Edge Distance</string>
     <string name="quick_ball_pill_edge_offset_desc">How far inward from the screen bezel the pill renders</string>
     <string name="quick_ball_launch_haptic_title">Shortcut Launch Haptic</string>
@@ -424,19 +223,18 @@
     <string name="quick_ball_launch_haptic_double">Double</string>
 
     <string name="perm_accessibility_hub_title">Accessibility Menu</string>
-    <string name="perm_accessibility_hub_enabled">Active — tap to open Android Accessibility settings</string>
-    <string name="perm_accessibility_hub_disabled">Required for Quick Ball — tap to enable in Android Accessibility</string>
+    <string name="perm_accessibility_hub_disabled">Required for Quick Ball â€” tap to enable in Android Accessibility</string>
     <string name="perm_accessibility_open_btn">Open Settings</string>
     <string name="perm_restricted_settings_title">Allow Restricted Settings (App Info)</string>
-    <string name="perm_restricted_settings_desc">On Android 13+, first tap Sidekick in Accessibility settings to trigger the block, then open App Info, tap the ⋮ menu, and select Allow restricted settings</string>
+    <string name="perm_restricted_settings_desc">On Android 13+, first tap Sidekick in Accessibility settings to trigger the block, then open App Info, tap the â‹® menu, and select Allow restricted settings</string>
 
     <string name="about_title">About Sidekick</string>
     <string name="about_version_format">Version %1$s (Build %2$d)</string>
-    <string name="about_offline_badge">100% Offline • No Internet Permission</string>
+    <string name="about_offline_badge">100% Offline â€¢ No Internet Permission</string>
     <string name="about_github_title">GitHub Repository</string>
     <string name="about_github_desc">View source code, report bugs, or star labibrafat/Sidekick</string>
     <string name="about_releases_title">Check GitHub Releases</string>
     <string name="about_releases_desc">Opens latest APK releases in your browser (supports Obtainium)</string>
     <string name="about_credits_title">Open Source License</string>
-    <string name="about_credits_desc">MIT Licensed • Built for fast, 100% offline one-handed navigation.</string>
+    <string name="about_credits_desc">MIT Licensed â€¢ Built for fast, 100% offline one-handed navigation.</string>
 </resources>
