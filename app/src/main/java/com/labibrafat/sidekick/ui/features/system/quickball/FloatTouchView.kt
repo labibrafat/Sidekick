@@ -268,6 +268,8 @@ class FloatTouchView @JvmOverloads constructor(
                     if (isDragging) {
                         isDragging = false
                         listener?.onDragEnd()
+                    } else {
+                        listener?.onTouchCancel()
                     }
                     return true
                 }

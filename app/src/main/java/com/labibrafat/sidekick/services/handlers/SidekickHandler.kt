@@ -23,6 +23,7 @@ import android.graphics.Rect
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.Gravity
 import android.view.View
@@ -57,8 +58,15 @@ class SidekickHandler(
 ) {
     companion object {
         private const val TAG = "SidekickHandler"
-        private const val STASH_DELAY_MS = 2500L
         private const val EDGE_PADDING_DP = 4f
+
+        internal fun computeStashDelayMs(
+            configuredDelayMs: Long,
+            elapsedSinceCollapseMs: Long = 0L,
+        ): Long {
+            val targetDelayMs = configuredDelayMs.coerceIn(500L, 8000L)
+            return (targetDelayMs - elapsedSinceCollapseMs.coerceAtLeast(0L)).coerceAtLeast(0L)
+        }
     }
 
     private val windowManager = service.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -97,6 +105,7 @@ class SidekickHandler(
     private var fabAnimator: ValueAnimator? = null
     private var imeAnimator: ValueAnimator? = null
     private var lastForegroundPackage = ""
+    private var lastCollapseAtMs = 0L
 
     private val stashRunnable = Runnable { stashFab(animated = true) }
 
@@ -129,6 +138,9 @@ class SidekickHandler(
         refreshBallVisibility()
         updateFabAppearance()
         updatePillAppearance()
+        if (fabView != null && !isStashed && !isStashing && !isExpanded && !isDragging) {
+            resetInactivityTimer()
+        }
     }
 
     fun onScreenOff() {
@@ -431,6 +443,13 @@ class SidekickHandler(
 
         val targetX = getEdgeX(screenWidth)
         val distance = abs(targetX - fabX)
+        if (distance <= 2) {
+            fabX = targetX
+            fabParams?.x = targetX
+            fabView?.let { updateViewLayoutSafe(it, fabParams) }
+            resetInactivityTimer()
+            return
+        }
         val duration = (distance.toFloat() / screenWidth * 320f).coerceIn(160f, 300f).toLong()
 
         animateFabX(targetX, duration) {
@@ -443,6 +462,7 @@ class SidekickHandler(
 
     private fun stashFab(animated: Boolean = true) {
         if (isExpanded) return
+        stopInactivityTimer()
         val view = fabView ?: return
         val params = fabParams ?: return
 
@@ -750,8 +770,8 @@ class SidekickHandler(
                 if (keyguardManager?.isKeyguardLocked == true) {
                     stashFab(animated = false)
                 } else if (pillView == null) {
-                    val minDelay = if (settings.isQuickBallHoldToMoveEnabled()) 3000L else null
-                    resetInactivityTimer(minDelayMs = minDelay)
+                    val elapsed = (SystemClock.uptimeMillis() - lastCollapseAtMs).coerceAtLeast(0L)
+                    resetInactivityTimer(initialElapsedMs = elapsed)
                 }
             },
             onActionClicked = { action ->
@@ -818,6 +838,7 @@ class SidekickHandler(
     private fun collapseMenu() {
         pillView?.alpha = 1.0f
         if (!isExpanded) return
+        lastCollapseAtMs = SystemClock.uptimeMillis()
         isExpanded = false
         fabView?.setExpanded(false)
 
@@ -843,33 +864,46 @@ class SidekickHandler(
             is Action.ToggleFlashlight -> {
                 val fh = (service as? SidekickService)?.flashlightHandler
                 val nextState = if (fh != null) {
-                    val willBeOn = !fh.isTorchOn
                     fh.toggleFlashlight()
-                    willBeOn
                 } else {
                     scope.launch { CombinedActionExecutor.execute(service, action) }
                     null
                 }
-                val msg = if (nextState == true) "Torch: ON" else if (nextState == false) "Torch: OFF" else "Torch Toggled"
+                val msg = when {
+                    fh != null && nextState == true -> "Torch: ON"
+                    fh != null && nextState == false -> "Torch: OFF"
+                    fh != null -> "Torch Unavailable"
+                    else -> "Torch Toggled"
+                }
                 QuickBallHud.show(service, action, customMessage = msg)
             }
             is Action.TurnOnFlashlight -> {
                 val fh = (service as? SidekickService)?.flashlightHandler
-                if (fh != null) {
+                val succeeded = if (fh != null) {
                     fh.setTorch(true)
                 } else {
                     scope.launch { CombinedActionExecutor.execute(service, action) }
+                    true
                 }
-                QuickBallHud.show(service, action, customMessage = "Torch: ON")
+                QuickBallHud.show(
+                    service,
+                    action,
+                    customMessage = if (succeeded) "Torch: ON" else "Torch Unavailable",
+                )
             }
             is Action.TurnOffFlashlight -> {
                 val fh = (service as? SidekickService)?.flashlightHandler
-                if (fh != null) {
+                val succeeded = if (fh != null) {
                     fh.setTorch(false)
                 } else {
                     scope.launch { CombinedActionExecutor.execute(service, action) }
+                    true
                 }
-                QuickBallHud.show(service, action, customMessage = "Torch: OFF")
+                QuickBallHud.show(
+                    service,
+                    action,
+                    customMessage = if (succeeded) "Torch: OFF" else "Torch Unavailable",
+                )
             }
             is Action.Back -> {
                 QuickBallHud.show(service, action)
@@ -958,13 +992,13 @@ class SidekickHandler(
         updateViewLayoutSafe(view, params)
     }
 
-    private fun resetInactivityTimer(minDelayMs: Long? = null) {
+    private fun resetInactivityTimer(initialElapsedMs: Long = 0L) {
         stopInactivityTimer()
-        if (settings.isQuickBallStickToEdge() && !isExpanded) {
-            var delay = settings.getQuickBallStashDelay().coerceIn(500L, 8000L)
-            if (minDelayMs != null) {
-                delay = maxOf(delay, minDelayMs)
-            }
+        if (settings.isQuickBallStickToEdge() && !isExpanded && !isDragging) {
+            val delay = computeStashDelayMs(
+                configuredDelayMs = settings.getQuickBallStashDelay(),
+                elapsedSinceCollapseMs = initialElapsedMs,
+            )
             handler.postDelayed(stashRunnable, delay)
         }
     }

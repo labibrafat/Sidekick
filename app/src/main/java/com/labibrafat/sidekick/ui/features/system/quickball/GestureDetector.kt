@@ -12,6 +12,7 @@ package com.labibrafat.sidekick.ui.features.system.quickball
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import kotlin.math.abs
@@ -33,45 +34,57 @@ interface GestureListener {
     fun onFlickEnd() {}
 }
 
-class QuickBallGestureDetector(
-    context: Context,
-    var listener: GestureListener? = null,
-    var isGestureEnabled: () -> Boolean = { true },
-) {
-    private val handler = Handler(Looper.getMainLooper())
-    private val swipeThreshold = 24f * context.resources.displayMetrics.density
-    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
-    private val tapTimeoutMs = 220L
-    private val longPressTimeoutMs = ViewConfiguration.getLongPressTimeout().toLong()
+internal interface GestureScheduler {
+    fun scheduleTap(delayMs: Long, task: Runnable)
+    fun cancelTap(task: Runnable)
+    fun scheduleLongPress(delayMs: Long, task: Runnable)
+    fun cancelLongPress(task: Runnable)
+    fun clearAll()
+}
 
+internal class QuickBallGestureState(
+    private val swipeThreshold: Float,
+    private val touchSlop: Float,
+    private val tapTimeoutMs: Long = 220L,
+    private val longPressTimeoutMs: Long,
+    private val scheduler: GestureScheduler,
+    private val nowMs: () -> Long,
+    private val listenerProvider: () -> GestureListener?,
+    private val isGestureEnabled: () -> Boolean,
+) {
     private var startX = 0f
     private var startY = 0f
     private var downTime = 0L
+    private var lastUpTime = 0L
     private var isSwipeTriggered = false
     private var isLongPressTriggered = false
     private var tapCount = 0
 
     private val tapRunnable =
         Runnable {
-            when (tapCount) {
+            val count = tapCount
+            tapCount = 0
+            val listener = listenerProvider()
+            when (count) {
                 1 -> listener?.onSingleTap()
                 2 -> listener?.onDoubleTap()
             }
-            tapCount = 0
         }
 
     private val longPressRunnable =
         Runnable {
             isLongPressTriggered = true
-            handler.removeCallbacks(tapRunnable)
+            scheduler.cancelTap(tapRunnable)
             tapCount = 0
-            listener?.onLongPress()
+            listenerProvider()?.onLongPress()
         }
 
-    fun onTouchEvent(event: MotionEvent): Boolean {
+    fun onTouchEvent(actionMasked: Int, rawX: Float, rawY: Float): Boolean {
+        val listener = listenerProvider()
         if (!isGestureEnabled()) {
-            return when (event.action) {
+            return when (actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    cleanup()
                     listener?.onTouchDown()
                     true
                 }
@@ -80,6 +93,7 @@ class QuickBallGestureDetector(
                     true
                 }
                 MotionEvent.ACTION_CANCEL -> {
+                    cleanup()
                     listener?.onTouchCancel()
                     true
                 }
@@ -87,33 +101,40 @@ class QuickBallGestureDetector(
             }
         }
 
-        when (event.action) {
+        val now = nowMs()
+        when (actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                // Cancel any pending single/double-tap callback so holding a rapid follow-up
+                // press doesn't emit a stale tap mid-gesture.
+                scheduler.cancelTap(tapRunnable)
+                scheduler.cancelLongPress(longPressRunnable)
+                if (tapCount > 0 && now - lastUpTime > tapTimeoutMs) {
+                    tapCount = 0
+                }
                 listener?.onTouchDown()
-                startX = event.rawX
-                startY = event.rawY
-                downTime = System.currentTimeMillis()
+                startX = rawX
+                startY = rawY
+                downTime = now
                 isSwipeTriggered = false
                 isLongPressTriggered = false
-                handler.removeCallbacks(longPressRunnable)
-                handler.postDelayed(longPressRunnable, longPressTimeoutMs)
+                scheduler.scheduleLongPress(longPressTimeoutMs, longPressRunnable)
                 return true
             }
 
             MotionEvent.ACTION_MOVE -> {
                 if (isSwipeTriggered || isLongPressTriggered) return true
 
-                val dx = event.rawX - startX
-                val dy = event.rawY - startY
+                val dx = rawX - startX
+                val dy = rawY - startY
 
                 if (hypot(dx, dy) > touchSlop) {
-                    handler.removeCallbacks(longPressRunnable)
+                    scheduler.cancelLongPress(longPressRunnable)
                 }
 
                 if (abs(dy) > swipeThreshold && abs(dy) > abs(dx) * 1.8f) {
                     isSwipeTriggered = true
-                    handler.removeCallbacks(longPressRunnable)
-                    handler.removeCallbacks(tapRunnable)
+                    scheduler.cancelLongPress(longPressRunnable)
+                    scheduler.cancelTap(tapRunnable)
                     tapCount = 0
 
                     if (dy < 0) {
@@ -125,25 +146,32 @@ class QuickBallGestureDetector(
                 return true
             }
 
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                handler.removeCallbacks(longPressRunnable)
-                if (!isSwipeTriggered && !isLongPressTriggered && event.action == MotionEvent.ACTION_UP) {
-                    val duration = System.currentTimeMillis() - downTime
-                    if (duration < ViewConfiguration.getLongPressTimeout()) {
+            MotionEvent.ACTION_UP -> {
+                scheduler.cancelLongPress(longPressRunnable)
+                if (!isSwipeTriggered && !isLongPressTriggered) {
+                    val duration = now - downTime
+                    if (duration < longPressTimeoutMs) {
                         tapCount++
-                        handler.removeCallbacks(tapRunnable)
+                        scheduler.cancelTap(tapRunnable)
                         if (tapCount >= 3) {
-                            listener?.onTripleTap()
                             tapCount = 0
+                            listener?.onTripleTap()
                         } else {
-                            handler.postDelayed(tapRunnable, tapTimeoutMs)
+                            lastUpTime = now
+                            scheduler.scheduleTap(tapTimeoutMs, tapRunnable)
                         }
+                    } else {
+                        tapCount = 0
                     }
-                } else if (event.action == MotionEvent.ACTION_CANCEL) {
-                    listener?.onTouchCancel()
                 }
                 isSwipeTriggered = false
                 isLongPressTriggered = false
+                return true
+            }
+
+            MotionEvent.ACTION_CANCEL -> {
+                cleanup()
+                listener?.onTouchCancel()
                 return true
             }
 
@@ -152,6 +180,56 @@ class QuickBallGestureDetector(
     }
 
     fun cleanup() {
-        handler.removeCallbacksAndMessages(null)
+        scheduler.clearAll()
+        tapCount = 0
+        isSwipeTriggered = false
+        isLongPressTriggered = false
+    }
+}
+
+class QuickBallGestureDetector(
+    context: Context,
+    var listener: GestureListener? = null,
+    var isGestureEnabled: () -> Boolean = { true },
+) {
+    private val handler = Handler(Looper.getMainLooper())
+    private val state =
+        QuickBallGestureState(
+            swipeThreshold = 24f * context.resources.displayMetrics.density,
+            touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat(),
+            tapTimeoutMs = 220L,
+            longPressTimeoutMs = ViewConfiguration.getLongPressTimeout().toLong(),
+            scheduler =
+                object : GestureScheduler {
+                    override fun scheduleTap(delayMs: Long, task: Runnable) {
+                        handler.postDelayed(task, delayMs)
+                    }
+
+                    override fun cancelTap(task: Runnable) {
+                        handler.removeCallbacks(task)
+                    }
+
+                    override fun scheduleLongPress(delayMs: Long, task: Runnable) {
+                        handler.postDelayed(task, delayMs)
+                    }
+
+                    override fun cancelLongPress(task: Runnable) {
+                        handler.removeCallbacks(task)
+                    }
+
+                    override fun clearAll() {
+                        handler.removeCallbacksAndMessages(null)
+                    }
+                },
+            nowMs = SystemClock::uptimeMillis,
+            listenerProvider = { listener },
+            isGestureEnabled = { isGestureEnabled() },
+        )
+
+    fun onTouchEvent(event: MotionEvent): Boolean =
+        state.onTouchEvent(event.actionMasked, event.rawX, event.rawY)
+
+    fun cleanup() {
+        state.cleanup()
     }
 }

@@ -16,6 +16,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Configuration
+import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.os.Handler
 import android.os.Looper
@@ -43,47 +44,123 @@ class SidekickService : AccessibilityService() {
         sidekickHandler.updateState()
     }
 
-    class FlashlightController(private val context: Context) {
+    internal data class CameraFlashInfo(
+        val hasFlash: Boolean,
+        val lensFacing: Int?,
+    )
+
+    internal interface TorchGateway {
+        fun getCameraIds(): Array<String>
+        fun getCameraFlashInfo(cameraId: String): CameraFlashInfo?
+        fun setTorchMode(cameraId: String, enabled: Boolean)
+        fun registerCallback(
+            onChanged: (cameraId: String, enabled: Boolean) -> Unit,
+            onUnavailable: (cameraId: String) -> Unit,
+        ): () -> Unit
+    }
+
+    private class AndroidTorchGateway(context: Context) : TorchGateway {
+        private val camManager = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager
+
+        override fun getCameraIds(): Array<String> =
+            camManager?.cameraIdList ?: emptyArray()
+
+        override fun getCameraFlashInfo(cameraId: String): CameraFlashInfo? {
+            val manager = camManager ?: return null
+            return runCatching {
+                val characteristics = manager.getCameraCharacteristics(cameraId)
+                CameraFlashInfo(
+                    hasFlash = characteristics.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true,
+                    lensFacing = characteristics.get(CameraCharacteristics.LENS_FACING),
+                )
+            }.getOrNull()
+        }
+
+        override fun setTorchMode(cameraId: String, enabled: Boolean) {
+            camManager?.setTorchMode(cameraId, enabled)
+        }
+
+        override fun registerCallback(
+            onChanged: (cameraId: String, enabled: Boolean) -> Unit,
+            onUnavailable: (cameraId: String) -> Unit,
+        ): () -> Unit {
+            val manager = camManager ?: return {}
+            val callback = object : CameraManager.TorchCallback() {
+                override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
+                    onChanged(cameraId, enabled)
+                }
+
+                override fun onTorchModeUnavailable(cameraId: String) {
+                    onUnavailable(cameraId)
+                }
+            }
+            manager.registerTorchCallback(callback, Handler(Looper.getMainLooper()))
+            return { manager.unregisterTorchCallback(callback) }
+        }
+    }
+
+    class FlashlightController internal constructor(private val gateway: TorchGateway) {
+        constructor(context: Context) : this(AndroidTorchGateway(context))
+
         @Volatile
         var isTorchOn: Boolean = false
             private set
 
-        private val camManager = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager
-        private val torchCallback = object : CameraManager.TorchCallback() {
-            override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
-                isTorchOn = enabled
-            }
-        }
+        @Volatile
+        internal var torchCameraId: String? = resolveTorchCameraId()
+            private set
+
+        private var unregisterCallback: (() -> Unit)? = null
 
         init {
-            runCatching {
-                camManager?.registerTorchCallback(torchCallback, Handler(Looper.getMainLooper()))
-            }
+            unregisterCallback = runCatching {
+                gateway.registerCallback(
+                    onChanged = { cameraId, enabled ->
+                        if (cameraId == torchCameraId) {
+                            isTorchOn = enabled
+                        }
+                    },
+                    onUnavailable = { cameraId ->
+                        if (cameraId == torchCameraId) {
+                            isTorchOn = false
+                        }
+                    },
+                )
+            }.getOrNull()
         }
 
         fun unregister() {
-            runCatching { camManager?.unregisterTorchCallback(torchCallback) }
+            runCatching { unregisterCallback?.invoke() }
+            unregisterCallback = null
         }
 
-        private fun findTorchCameraId(manager: CameraManager): String? =
-            manager.cameraIdList.firstOrNull { id ->
-                runCatching {
-                    manager.getCameraCharacteristics(id)
-                        .get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
-                }.getOrDefault(false)
-            } ?: manager.cameraIdList.firstOrNull()
-
-        fun setTorch(enabled: Boolean) {
-            val manager = camManager ?: return
-            runCatching {
-                val cameraId = findTorchCameraId(manager) ?: return
-                isTorchOn = enabled
-                manager.setTorchMode(cameraId, enabled)
+        private fun resolveTorchCameraId(): String? {
+            val ids = runCatching { gateway.getCameraIds() }.getOrElse { return null }
+            var fallbackFlashCameraId: String? = null
+            for (id in ids) {
+                val info = gateway.getCameraFlashInfo(id) ?: continue
+                if (!info.hasFlash) continue
+                if (info.lensFacing == CameraCharacteristics.LENS_FACING_BACK) {
+                    return id
+                }
+                if (fallbackFlashCameraId == null) {
+                    fallbackFlashCameraId = id
+                }
             }
+            return fallbackFlashCameraId
         }
 
-        fun toggleFlashlight() {
-            setTorch(!isTorchOn)
+        fun setTorch(enabled: Boolean): Boolean {
+            val cameraId = torchCameraId ?: resolveTorchCameraId()?.also { torchCameraId = it } ?: return false
+            return runCatching {
+                gateway.setTorchMode(cameraId, enabled)
+                true
+            }.getOrDefault(false)
+        }
+
+        fun toggleFlashlight(): Boolean? {
+            val target = !isTorchOn
+            return if (setTorch(target)) target else null
         }
     }
 

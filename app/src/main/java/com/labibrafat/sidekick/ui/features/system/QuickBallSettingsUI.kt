@@ -1578,7 +1578,7 @@ fun QuickBallSettingsUI(
                                 ConfigSliderItem(
                                     title = stringResource(R.string.quick_ball_stash_delay_title),
                                     value = (viewModel.quickBallStashDelay.longValue / 1000f),
-                                    onValueChange = { viewModel.setQuickBallStashDelay((it * 1000).toLong()) },
+                                    onValueChange = { viewModel.setQuickBallStashDelay(Math.round(it * 1000.0)) },
                                     valueRange = 0.5f..5.0f,
                                     icon = R.drawable.rounded_timer_24,
                                     valueFormatter = { String.format(Locale.getDefault(), "%.1f s", it) },
