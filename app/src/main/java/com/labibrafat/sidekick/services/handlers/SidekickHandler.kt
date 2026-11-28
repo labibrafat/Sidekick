@@ -856,7 +856,7 @@ class SidekickHandler(
             is Action.TurnOnFlashlight -> {
                 val fh = (service as? SidekickService)?.flashlightHandler
                 if (fh != null) {
-                    if (!fh.isTorchOn) fh.toggleFlashlight()
+                    fh.setTorch(true)
                 } else {
                     scope.launch { CombinedActionExecutor.execute(service, action) }
                 }
@@ -865,7 +865,7 @@ class SidekickHandler(
             is Action.TurnOffFlashlight -> {
                 val fh = (service as? SidekickService)?.flashlightHandler
                 if (fh != null) {
-                    if (fh.isTorchOn) fh.toggleFlashlight()
+                    fh.setTorch(false)
                 } else {
                     scope.launch { CombinedActionExecutor.execute(service, action) }
                 }

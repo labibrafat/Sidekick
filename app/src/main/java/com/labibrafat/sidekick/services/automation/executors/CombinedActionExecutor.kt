@@ -12,12 +12,16 @@ package com.labibrafat.sidekick.services.automation.executors
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.provider.Settings
 import android.view.KeyEvent
 import com.labibrafat.sidekick.domain.diy.Action
+import com.labibrafat.sidekick.services.SidekickService
 import com.labibrafat.sidekick.ui.activities.LockscreenActionActivity
 import com.labibrafat.sidekick.utils.HapticUtil
 import com.labibrafat.sidekick.utils.PermissionUtils
@@ -25,7 +29,37 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 object CombinedActionExecutor {
+    @Volatile
     private var isTorchOn = false
+
+    @Volatile
+    private var torchCallbackRegistered = false
+
+    private fun ensureTorchCallback(camManager: CameraManager) {
+        if (torchCallbackRegistered) return
+        synchronized(this) {
+            if (torchCallbackRegistered) return
+            runCatching {
+                camManager.registerTorchCallback(
+                    object : CameraManager.TorchCallback() {
+                        override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
+                            isTorchOn = enabled
+                        }
+                    },
+                    Handler(Looper.getMainLooper()),
+                )
+                torchCallbackRegistered = true
+            }
+        }
+    }
+
+    private fun findTorchCameraId(camManager: CameraManager): String? =
+        camManager.cameraIdList.firstOrNull { id ->
+            runCatching {
+                camManager.getCameraCharacteristics(id)
+                    .get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+            }.getOrDefault(false)
+        } ?: camManager.cameraIdList.firstOrNull()
 
     suspend fun execute(
         context: Context,
@@ -98,24 +132,33 @@ object CombinedActionExecutor {
     }
 
     private fun toggleTorch(context: Context) {
+        val fh = SidekickService.instance?.flashlightHandler
+        if (fh != null) {
+            fh.toggleFlashlight()
+            return
+        }
         val camManager = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager ?: return
-        try {
-            val cameraId = camManager.cameraIdList.firstOrNull() ?: return
-            isTorchOn = !isTorchOn
-            camManager.setTorchMode(cameraId, isTorchOn)
-        } catch (e: Exception) {
-            e.printStackTrace()
+        ensureTorchCallback(camManager)
+        runCatching {
+            val cameraId = findTorchCameraId(camManager) ?: return
+            val next = !isTorchOn
+            isTorchOn = next
+            camManager.setTorchMode(cameraId, next)
         }
     }
 
     private fun setTorch(context: Context, on: Boolean) {
+        val fh = SidekickService.instance?.flashlightHandler
+        if (fh != null) {
+            fh.setTorch(on)
+            return
+        }
         val camManager = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager ?: return
-        try {
-            val cameraId = camManager.cameraIdList.firstOrNull() ?: return
+        ensureTorchCallback(camManager)
+        runCatching {
+            val cameraId = findTorchCameraId(camManager) ?: return
             isTorchOn = on
             camManager.setTorchMode(cameraId, on)
-        } catch (e: Exception) {
-            e.printStackTrace()
         }
     }
 

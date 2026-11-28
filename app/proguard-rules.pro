@@ -2,9 +2,6 @@
 -keep class kotlin.Metadata { *; }
 -keepattributes RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,Signature,InnerClasses,EnclosingMethod
 
-# Keep kotlin-reflect intrinsics used by KClass.sealedSubclasses / objectInstance
--keep class kotlin.reflect.jvm.internal.** { *; }
-
 # Keep Gson-serialized domain models & Action hierarchy + singleton INSTANCE fields
 -keep class com.labibrafat.sidekick.domain.diy.** { *; }
 -keep class com.google.gson.annotations.SerializedName { *; }

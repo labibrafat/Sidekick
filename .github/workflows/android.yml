@@ -10,7 +10,7 @@ on:
 
 jobs:
   build:
-    name: Test & Build Debug APK
+    name: Test, Debug & Release Check
     runs-on: ubuntu-latest
 
     steps:
@@ -29,8 +29,8 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Run unit tests & build Debug APK
-        run: ./gradlew testDebugUnitTest assembleDebug
+      - name: Run unit tests, build Debug & Release (R8), and run Lint
+        run: ./gradlew testDebugUnitTest assembleDebug assembleRelease lintVitalRelease
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4

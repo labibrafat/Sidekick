@@ -84,15 +84,6 @@
     <string name="perm_usage_stats_desc">Required to detect which apps are currently in the foreground to avoid freezing them</string>
     <string name="perm_usage_stats_desc_app_lock">Required to detect foreground apps for App Lock features when accessibility is not used.</string>
     <string name="perm_notif_listener_desc_freeze">Required to detect playing media and active notifications to avoid freezing them</string>
-    <string name="perm_shizuku_title">Shizuku</string>
-    <string name="perm_shizuku_desc">Required for advanced commands. Install Shizuku to proceed.</string>
-    <string name="perm_shizuku_install_action">Install Shizuku</string>
-    <string name="perm_porter_title">Porter</string>
-    <string name="perm_porter_install_action">Install Porter</string>
-    <string name="perm_shizuku_grant_title">Grant Permission</string>
-    <string name="perm_shizuku_grant_desc">Required to run power-saving commands while maps is navigating.</string>
-    <string name="perm_root_title">Root Access</string>
-    <string name="perm_root_desc">Permissions required for system actions using Root privileges.</string>
     <string name="perm_notif_listener_title">Notification Listener</string>
     <string name="perm_notif_listener_desc_maps">Requires notification listener access to monitor Google Maps navigation status and enable power saving when not navigatiing.</string>
     <string name="perm_notif_listener_desc_lighting">Requires notification listener access to detect new notifications and trigger edge lighting.</string>
@@ -105,12 +96,8 @@
     <string name="perm_install_packages_title">Install Unknown Apps</string>
     <string name="perm_install_packages_desc">Required to automatically download and install application updates.</string>
     <string name="perm_accessibility_desc_remap">Required to intercept hardware button events</string>
-    <string name="perm_accessibility_desc_essentials_on_display">Required to intercept volume key events while the screen is off to trigger the Screen Off Display overlay.</string>
     <string name="perm_accessibility_desc_duo">Required to display the ambient indicator overlay around the camera cutout.</string>
     <string name="perm_accessibility_desc_night_light">Needed to monitor foreground applications.</string>
-    <string name="perm_write_secure_title">Write Secure Settings</string>
-    <string name="perm_write_secure_desc_common">Required for Statusbar icons and Screen Locked Security</string>
-    <string name="perm_write_secure_desc_night_light">Needed to toggle Night Light. Grant via ADB or root.</string>
     <string name="perm_write_settings_title">Modify System Settings</string>
     <string name="perm_write_settings_desc">Required to toggle Adaptive Brightness and other system settings</string>
     <string name="perm_overlay_title">Overlay Permission</string>
@@ -123,9 +110,6 @@
     <string name="perm_action_enable">Enable in Settings</string>
     <string name="perm_action_how_to">How to grant</string>
     <string name="perm_action_granted">Granted</string>
-    <string name="perm_action_grant_shizuku">Grant using Shizuku</string>
-    <string name="perm_action_grant_root">Grant using Root</string>
-    <string name="perm_write_secure_instructions">This permission can be granted either via a PC using ADB. Copy the ADB command and run on the shell.\n\nOr you can easily grant it using Shizuku from the below button.\n\nThis permission only needs to be granted once.</string>
     <string name="perm_battery_optimization_title">Battery Optimization</string>
     <string name="perm_battery_optimization_desc">Ensure the service is not killed by the system to save power.</string>
 
@@ -174,7 +158,6 @@
     <string name="diy_action_circle_to_search">Circle to Search</string>
     <string name="diy_action_pin_app">Pin Foreground App</string>
     <string name="diy_action_split_screen">Toggle Split Screen</string>
-    <string name="diy_action_sometimes_essentials">Sidekick Utility</string>
     <string name="diy_action_freeze_tag">Freeze by Tags</string>
     <string name="diy_action_open_app">Open App</string>
     <string name="diy_action_duo_turnon">Turn On Duo</string>
@@ -203,33 +186,12 @@
     <string name="perm_nearby_devices_desc">Required to detect and retrieve battery information from Bluetooth accessories</string>
 
     
-    <string name="perm_watch_write_secure_title">Watch Secure Settings</string>
-    <string name="perm_watch_write_secure_desc">Requires secure settings write permission on your Watch. Grant it using the ADB command below.</string>
-
-    <string name="diy_action_back_gesture_off">Turn Off Back Gesture</string>
-    <string name="diy_action_back_gesture_on">Turn On Back Gesture</string>
-    <string name="perm_external_control_label">control Sidekick features</string>
-    <string name="perm_external_control_desc">read, update and control Sidekick features and settings</string>
-    <string name="perm_storage_title">All files access</string>
-    <string name="perm_storage_desc">To read your current wallpaper which is not accessible with regular privileges, Sidekick needs external storage permissions.</string>
-
-    
-    <string name="perm_all_files_title">All files access</string>
-    <string name="perm_all_files_desc">Allows Sidekick to index and search documents, audio, and downloaded files on your device.</string>
-    <string name="perm_contacts_title">Contacts permission</string>
-    <string name="perm_contacts_desc">To show contacts in search results, Sidekick needs permission to read your contacts.</string>
-    <string name="perm_files_media_title">Files &amp; media permission</string>
-    <string name="perm_files_media_desc">To search and display photos, videos, audio, and documents, Sidekick needs permission to access files and media.</string>
-    <string name="perm_calendar_title">Calendar</string>
-    <string name="perm_calendar_desc">Required to display events in Glance widgets and complications.</string>
     <string name="perm_local_network_title">Local network access</string>
     <string name="perm_local_network_desc">Android 17 blocks apps from talking to devices on your Wi-Fi network unless you allow it. Sidekick needs this to work with your watch over the local network.</string>
     <string name="perm_bubbles_title">Floating Bubbles</string>
     <string name="perm_sensitive_notifications_title">Read sensitive notifications</string>
     <string name="perm_sensitive_notifications_desc">Android hides one-time codes from notification listeners. Sidekick needs this access to show codes on the island.</string>
-    <string name="perm_sensitive_notifications_instructions">Grant it with Shizuku or root, or run the command over ADB.</string>
     <string name="perm_bubbles_desc">Allow web previews to open in floating conversation bubbles above other apps</string>
-    <string name="perm_bubbles_instructions">Set to "All conversations can bubble" in app notification settings, or grant via Shizuku / Root.</string>
     <string name="feat_quick_ball_title">Quick Ball</string>
     <string name="feat_quick_ball_desc">Floating assistive touch shortcuts docked to the screen edge</string>
     <string name="about_desc_quick_ball">A floating assistive touch dock that snaps to the screen edge, providing quick one-handed access to navigation, screen capture, locking, and system shortcuts.\n\nTap or swipe outward to expand the shortcut menu. Drag along the edge to reposition.</string>
@@ -409,7 +371,6 @@
     <string name="diy_category_apps">Apps</string>
     <string name="diy_category_connectivity">Connectivity &amp; Network</string>
     <string name="diy_category_display">Display &amp; Screen</string>
-    <string name="diy_category_essentials">Sidekick Tweaks</string>
     <string name="diy_category_pixel_shortcuts">Pixel shortcuts</string>
     <string name="diy_category_sound_media">Sound &amp; Media</string>
     <string name="diy_category_system">System</string>

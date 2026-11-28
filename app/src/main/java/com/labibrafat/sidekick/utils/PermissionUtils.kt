@@ -76,16 +76,6 @@ object PermissionUtils {
     }
 
     /**
-     * Executes the can write secure settings operation.
-     *
-     * @param context [Context] Target context.
-     * @return The resulting Boolean data.
-     */
-    fun canWriteSecureSettings(context: Context): Boolean =
-        context.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) ==
-            android.content.pm.PackageManager.PERMISSION_GRANTED
-
-    /**
      * Executes the has notification listener permission operation.
      *
      * @param context [Context] Target context.
@@ -164,7 +154,7 @@ object PermissionUtils {
         val target = activity ?: generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }
             .filterIsInstance<android.app.Activity>()
             .firstOrNull() ?: return
-        context.getSharedPreferences("essentials_prefs", Context.MODE_PRIVATE)
+        context.getSharedPreferences("sidekick_prefs", Context.MODE_PRIVATE)
             .edit().putBoolean("local_network_requested", true).apply()
         androidx.core.app.ActivityCompat.requestPermissions(target, arrayOf(LOCAL_NETWORK_PERMISSION), LOCAL_NETWORK_REQUEST_CODE)
     }

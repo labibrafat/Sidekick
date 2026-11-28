@@ -45,27 +45,42 @@ class SidekickService : AccessibilityService() {
 
     class FlashlightController(private val context: Context) {
         var isTorchOn: Boolean = false
+            private set
+
+        private val camManager = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager
 
         init {
-            val camManager = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager
-            try {
-                camManager?.registerTorchCallback(object : CameraManager.TorchCallback() {
-                    override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
-                        isTorchOn = enabled
-                    }
-                }, null)
-            } catch (_: Exception) {}
+            runCatching {
+                camManager?.registerTorchCallback(
+                    object : CameraManager.TorchCallback() {
+                        override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
+                            isTorchOn = enabled
+                        }
+                    },
+                    Handler(Looper.getMainLooper()),
+                )
+            }
+        }
+
+        private fun findTorchCameraId(manager: CameraManager): String? =
+            manager.cameraIdList.firstOrNull { id ->
+                runCatching {
+                    manager.getCameraCharacteristics(id)
+                        .get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+                }.getOrDefault(false)
+            } ?: manager.cameraIdList.firstOrNull()
+
+        fun setTorch(enabled: Boolean) {
+            val manager = camManager ?: return
+            runCatching {
+                val cameraId = findTorchCameraId(manager) ?: return
+                isTorchOn = enabled
+                manager.setTorchMode(cameraId, enabled)
+            }
         }
 
         fun toggleFlashlight() {
-            val camManager = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager ?: return
-            try {
-                val cameraId = camManager.cameraIdList.firstOrNull() ?: return
-                isTorchOn = !isTorchOn
-                camManager.setTorchMode(cameraId, isTorchOn)
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
+            setTorch(!isTorchOn)
         }
     }
 
