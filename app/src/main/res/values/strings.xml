@@ -185,9 +185,6 @@
     <string name="perm_nearby_devices_title">Nearby Devices</string>
     <string name="perm_nearby_devices_desc">Required to detect and retrieve battery information from Bluetooth accessories</string>
 
-    
-    <string name="perm_local_network_title">Local network access</string>
-    <string name="perm_local_network_desc">Android 17 blocks apps from talking to devices on your Wi-Fi network unless you allow it. Sidekick needs this to work with your watch over the local network.</string>
     <string name="perm_bubbles_title">Floating Bubbles</string>
     <string name="perm_sensitive_notifications_title">Read sensitive notifications</string>
     <string name="perm_sensitive_notifications_desc">Android hides one-time codes from notification listeners. Sidekick needs this access to show codes on the island.</string>

@@ -12,11 +12,7 @@ package com.labibrafat.sidekick.services.automation.executors
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
-import android.hardware.camera2.CameraCharacteristics
-import android.hardware.camera2.CameraManager
 import android.media.AudioManager
-import android.os.Handler
-import android.os.Looper
 import android.provider.MediaStore
 import android.provider.Settings
 import android.view.KeyEvent
@@ -29,37 +25,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 object CombinedActionExecutor {
-    @Volatile
-    private var isTorchOn = false
-
-    @Volatile
-    private var torchCallbackRegistered = false
-
-    private fun ensureTorchCallback(camManager: CameraManager) {
-        if (torchCallbackRegistered) return
-        synchronized(this) {
-            if (torchCallbackRegistered) return
-            runCatching {
-                camManager.registerTorchCallback(
-                    object : CameraManager.TorchCallback() {
-                        override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
-                            isTorchOn = enabled
-                        }
-                    },
-                    Handler(Looper.getMainLooper()),
-                )
-                torchCallbackRegistered = true
-            }
-        }
-    }
-
-    private fun findTorchCameraId(camManager: CameraManager): String? =
-        camManager.cameraIdList.firstOrNull { id ->
-            runCatching {
-                camManager.getCameraCharacteristics(id)
-                    .get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
-            }.getOrDefault(false)
-        } ?: camManager.cameraIdList.firstOrNull()
 
     suspend fun execute(
         context: Context,
@@ -67,9 +32,9 @@ object CombinedActionExecutor {
     ) {
         withContext(Dispatchers.Main) {
             when (action) {
-                is Action.ToggleFlashlight -> toggleTorch(context)
-                is Action.TurnOnFlashlight -> setTorch(context, true)
-                is Action.TurnOffFlashlight -> setTorch(context, false)
+                is Action.ToggleFlashlight -> toggleTorch()
+                is Action.TurnOnFlashlight -> setTorch(true)
+                is Action.TurnOffFlashlight -> setTorch(false)
                 is Action.OpenApp -> openApp(context, action.packageName)
                 is Action.OpenCamera -> openCamera(context)
                 is Action.OpenVideoCamera -> openVideoCamera(context)
@@ -131,35 +96,12 @@ object CombinedActionExecutor {
         } catch (_: Exception) {}
     }
 
-    private fun toggleTorch(context: Context) {
-        val fh = SidekickService.instance?.flashlightHandler
-        if (fh != null) {
-            fh.toggleFlashlight()
-            return
-        }
-        val camManager = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager ?: return
-        ensureTorchCallback(camManager)
-        runCatching {
-            val cameraId = findTorchCameraId(camManager) ?: return
-            val next = !isTorchOn
-            isTorchOn = next
-            camManager.setTorchMode(cameraId, next)
-        }
+    private fun toggleTorch() {
+        SidekickService.instance?.flashlightHandler?.toggleFlashlight()
     }
 
-    private fun setTorch(context: Context, on: Boolean) {
-        val fh = SidekickService.instance?.flashlightHandler
-        if (fh != null) {
-            fh.setTorch(on)
-            return
-        }
-        val camManager = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager ?: return
-        ensureTorchCallback(camManager)
-        runCatching {
-            val cameraId = findTorchCameraId(camManager) ?: return
-            isTorchOn = on
-            camManager.setTorchMode(cameraId, on)
-        }
+    private fun setTorch(on: Boolean) {
+        SidekickService.instance?.flashlightHandler?.setTorch(on)
     }
 
     private fun toggleMute(context: Context) {

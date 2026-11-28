@@ -44,22 +44,25 @@ class SidekickService : AccessibilityService() {
     }
 
     class FlashlightController(private val context: Context) {
+        @Volatile
         var isTorchOn: Boolean = false
             private set
 
         private val camManager = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager
+        private val torchCallback = object : CameraManager.TorchCallback() {
+            override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
+                isTorchOn = enabled
+            }
+        }
 
         init {
             runCatching {
-                camManager?.registerTorchCallback(
-                    object : CameraManager.TorchCallback() {
-                        override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
-                            isTorchOn = enabled
-                        }
-                    },
-                    Handler(Looper.getMainLooper()),
-                )
+                camManager?.registerTorchCallback(torchCallback, Handler(Looper.getMainLooper()))
             }
+        }
+
+        fun unregister() {
+            runCatching { camManager?.unregisterTorchCallback(torchCallback) }
         }
 
         private fun findTorchCameraId(manager: CameraManager): String? =
@@ -89,6 +92,8 @@ class SidekickService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        // Warm up FlashlightController early so TorchCallback receives initial torch state before first tap.
+        flashlightHandler
         runCatching {
             serviceInfo = serviceInfo?.apply {
                 flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
@@ -184,6 +189,7 @@ class SidekickService : AccessibilityService() {
             screenReceiver = null
         }
         serviceScope.cancel()
+        flashlightHandler.unregister()
         sidekickHandler.destroy()
         if (instance === this) {
             instance = null
