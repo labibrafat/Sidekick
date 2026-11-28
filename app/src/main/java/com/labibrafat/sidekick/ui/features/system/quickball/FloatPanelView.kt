@@ -67,6 +67,20 @@ class FloatPanelView(
         private val OVERSHOOT = OvershootInterpolator(0.9f)
         private val HOVER_OVERSHOOT = OvershootInterpolator(2.0f)
         private val DECELERATE = DecelerateInterpolator(1.0f)
+
+        internal fun shouldCancelCenterHold(
+            downRawX: Float,
+            downRawY: Float,
+            moveRawX: Float,
+            moveRawY: Float,
+            distFromCenter: Float,
+            centerRadiusPx: Float,
+            slopPx: Float,
+            hoveredIndex: Int,
+        ): Boolean {
+            if (hoveredIndex != -1 || distFromCenter > centerRadiusPx) return true
+            return hypot(moveRawX - downRawX, moveRawY - downRawY) > slopPx
+        }
     }
 
     private val settings = SettingsRepository(context)
@@ -108,6 +122,8 @@ class FloatPanelView(
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
     private var downRawX = 0f
     private var downRawY = 0f
+    private var latestRawX = 0f
+    private var latestRawY = 0f
     private var dragStartRawX = 0f
     private var dragStartRawY = 0f
     private var isCenterHoldPending = false
@@ -115,13 +131,13 @@ class FloatPanelView(
 
     private val centerHoldRunnable =
         Runnable {
-            if (!isCollapsing && !isFlickMode && isAttachedToWindow) {
+            if (!isCollapsing && !isFlickMode && isAttachedToWindow && currentHoveredIndex == -1) {
                 isCenterHoldPending = false
                 isCenterHoldActive = true
                 isCollapsing = true
                 hasDismissed = true
-                dragStartRawX = downRawX
-                dragStartRawY = downRawY
+                dragStartRawX = latestRawX
+                dragStartRawY = latestRawY
                 clearHover()
                 if (settings.isQuickBallHaptic()) {
                     IslandHaptics.thresholdReached(context)
@@ -163,12 +179,15 @@ class FloatPanelView(
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                val hovered = findHoveredItemIndex(event.x, event.y)
                 val distFromCenter = hypot(event.x - fabCenterX, event.y - fabCenterY)
-                if (!isFlickMode && !isCollapsing && distFromCenter <= halfFab * 1.15f &&
+                if (hovered == -1 && !isFlickMode && !isCollapsing && distFromCenter <= halfFab * 1.15f &&
                     settings.isQuickBallHoldToMoveEnabled() && !settings.isQuickBallLockPosition()
                 ) {
                     downRawX = event.rawX
                     downRawY = event.rawY
+                    latestRawX = event.rawX
+                    latestRawY = event.rawY
                     isCenterHoldPending = true
                     isCenterHoldActive = false
                     holdHandler.removeCallbacks(centerHoldRunnable)
@@ -176,7 +195,6 @@ class FloatPanelView(
                     holdHandler.postDelayed(centerHoldRunnable, holdDelay)
                 }
 
-                val hovered = findHoveredItemIndex(event.x, event.y)
                 if (hovered != -1) {
                     updateHover(event.x, event.y)
                 } else {
@@ -189,19 +207,29 @@ class FloatPanelView(
                     onCenterDragMove(event.rawX - dragStartRawX, event.rawY - dragStartRawY)
                     return true
                 }
+                val hovered = findHoveredItemIndex(event.x, event.y)
                 if (isCenterHoldPending) {
-                    val moveDist = hypot(event.rawX - downRawX, event.rawY - downRawY)
-                    if (moveDist > maxOf(touchSlop * 2f, halfFab * 0.55f)) {
+                    val distFromCenter = hypot(event.x - fabCenterX, event.y - fabCenterY)
+                    val cancelHold = shouldCancelCenterHold(
+                        downRawX = downRawX,
+                        downRawY = downRawY,
+                        moveRawX = event.rawX,
+                        moveRawY = event.rawY,
+                        distFromCenter = distFromCenter,
+                        centerRadiusPx = halfFab * 1.15f,
+                        slopPx = maxOf(touchSlop * 1.5f, halfFab * 0.5f),
+                        hoveredIndex = hovered,
+                    )
+                    if (cancelHold) {
                         isCenterHoldPending = false
                         holdHandler.removeCallbacks(centerHoldRunnable)
                     } else {
-                        // Keep latest finger anchor while holding still on the X button
-                        downRawX = event.rawX
-                        downRawY = event.rawY
+                        // Track latest raw position for smooth drag start without moving the slop anchor.
+                        latestRawX = event.rawX
+                        latestRawY = event.rawY
                     }
                 }
 
-                val hovered = findHoveredItemIndex(event.x, event.y)
                 if (hovered != -1) {
                     updateHover(event.x, event.y)
                 } else if (!isFlickMode) {

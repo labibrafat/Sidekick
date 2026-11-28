@@ -23,7 +23,6 @@ import android.graphics.Rect
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.util.Log
 import android.view.Gravity
 import android.view.View
@@ -60,13 +59,15 @@ class SidekickHandler(
         private const val TAG = "SidekickHandler"
         private const val EDGE_PADDING_DP = 4f
 
-        internal fun computeStashDelayMs(
-            configuredDelayMs: Long,
-            elapsedSinceCollapseMs: Long = 0L,
-        ): Long {
-            val targetDelayMs = configuredDelayMs.coerceIn(500L, 8000L)
-            return (targetDelayMs - elapsedSinceCollapseMs.coerceAtLeast(0L)).coerceAtLeast(0L)
-        }
+        internal fun computeStashDelayMs(configuredDelayMs: Long): Long =
+            configuredDelayMs.coerceIn(500L, 8000L)
+
+        internal fun shouldStartInactivityTimer(
+            stickToEdge: Boolean,
+            isExpanded: Boolean,
+            isDragging: Boolean,
+            isTouchingFab: Boolean,
+        ): Boolean = stickToEdge && !isExpanded && !isDragging && !isTouchingFab
     }
 
     private val windowManager = service.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -100,12 +101,12 @@ class SidekickHandler(
     // Lifecycle & Movement State
     private var isExpanded = false
     private var isDragging = false
+    private var isTouchingFab = false
     private var isStashed = false
     private var isStashing = false
     private var fabAnimator: ValueAnimator? = null
     private var imeAnimator: ValueAnimator? = null
     private var lastForegroundPackage = ""
-    private var lastCollapseAtMs = 0L
 
     private val stashRunnable = Runnable { stashFab(animated = true) }
 
@@ -138,7 +139,7 @@ class SidekickHandler(
         refreshBallVisibility()
         updateFabAppearance()
         updatePillAppearance()
-        if (fabView != null && !isStashed && !isStashing && !isExpanded && !isDragging) {
+        if (fabView != null && !isStashed && !isStashing && !isExpanded && !isDragging && !isTouchingFab) {
             resetInactivityTimer()
         }
     }
@@ -183,6 +184,7 @@ class SidekickHandler(
         removeFabWindow()
         isExpanded = false
         isDragging = false
+        isTouchingFab = false
         isStashing = false
         isStashed = false
         handler.removeCallbacksAndMessages(null)
@@ -276,6 +278,7 @@ class SidekickHandler(
         removeFabWindow()
         isExpanded = false
         isDragging = false
+        isTouchingFab = false
         isStashing = false
         isStashed = false
     }
@@ -317,19 +320,30 @@ class SidekickHandler(
 
             listener = object : GestureListener {
                 override fun onTouchDown() {
-                    if (isStashing) return
+                    isTouchingFab = true
                     stopInactivityTimer()
                     fabAnimator?.cancel()
-                    isStashed = false
-                    initialWindowX = fabX
-                    initialWindowY = fabY
-
                     val (sw, sh) = getScreenDimensions()
                     screenW = sw
                     screenH = sh
+                    if (isStashing) {
+                        isStashing = false
+                        visibility = View.VISIBLE
+                        alpha = 1.0f
+                        fabX = getEdgeX(sw)
+                        fabParams?.let { params ->
+                            params.x = fabX
+                            params.y = fabY
+                            updateViewLayoutSafe(this@apply, params)
+                        }
+                    }
+                    isStashed = false
+                    initialWindowX = fabX
+                    initialWindowY = fabY
                 }
 
                 override fun onTouchCancel() {
+                    isTouchingFab = false
                     isDragging = false
                     resetInactivityTimer()
                 }
@@ -349,6 +363,7 @@ class SidekickHandler(
                 }
 
                 override fun onDragEnd() {
+                    isTouchingFab = false
                     isDragging = false
                     if (!isStashing) {
                         snapToEdge()
@@ -370,6 +385,7 @@ class SidekickHandler(
                 }
 
                 override fun onFlickEnd() {
+                    isTouchingFab = false
                     val handled = menuView?.handleRelease() == true
                     menuView?.isFlickMode = false
                     if (!handled) {
@@ -378,6 +394,7 @@ class SidekickHandler(
                 }
 
                 override fun onSingleTap() {
+                    isTouchingFab = false
                     isDragging = false
                     if (isExpanded) {
                         collapseMenu()
@@ -461,7 +478,7 @@ class SidekickHandler(
     }
 
     private fun stashFab(animated: Boolean = true) {
-        if (isExpanded) return
+        if (isExpanded || (animated && (isDragging || isTouchingFab))) return
         stopInactivityTimer()
         val view = fabView ?: return
         val params = fabParams ?: return
@@ -770,8 +787,7 @@ class SidekickHandler(
                 if (keyguardManager?.isKeyguardLocked == true) {
                     stashFab(animated = false)
                 } else if (pillView == null) {
-                    val elapsed = (SystemClock.uptimeMillis() - lastCollapseAtMs).coerceAtLeast(0L)
-                    resetInactivityTimer(initialElapsedMs = elapsed)
+                    resetInactivityTimer()
                 }
             },
             onActionClicked = { action ->
@@ -838,7 +854,6 @@ class SidekickHandler(
     private fun collapseMenu() {
         pillView?.alpha = 1.0f
         if (!isExpanded) return
-        lastCollapseAtMs = SystemClock.uptimeMillis()
         isExpanded = false
         fabView?.setExpanded(false)
 
@@ -992,13 +1007,10 @@ class SidekickHandler(
         updateViewLayoutSafe(view, params)
     }
 
-    private fun resetInactivityTimer(initialElapsedMs: Long = 0L) {
+    private fun resetInactivityTimer() {
         stopInactivityTimer()
-        if (settings.isQuickBallStickToEdge() && !isExpanded && !isDragging) {
-            val delay = computeStashDelayMs(
-                configuredDelayMs = settings.getQuickBallStashDelay(),
-                elapsedSinceCollapseMs = initialElapsedMs,
-            )
+        if (shouldStartInactivityTimer(settings.isQuickBallStickToEdge(), isExpanded, isDragging, isTouchingFab)) {
+            val delay = computeStashDelayMs(settings.getQuickBallStashDelay())
             handler.postDelayed(stashRunnable, delay)
         }
     }

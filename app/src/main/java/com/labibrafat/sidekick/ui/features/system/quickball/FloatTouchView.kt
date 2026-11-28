@@ -190,7 +190,7 @@ class FloatTouchView @JvmOverloads constructor(
     }
 
     private fun handleTouchGesture(event: MotionEvent): Boolean {
-        when (event.action) {
+        when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 if (settings.isQuickBallHaptic()) {
                     IslandHaptics.touchDown(context)

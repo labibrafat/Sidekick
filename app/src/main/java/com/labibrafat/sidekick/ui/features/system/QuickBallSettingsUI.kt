@@ -1178,7 +1178,7 @@ fun QuickBallSettingsUI(
                                         ConfigSliderItem(
                                             title = stringResource(R.string.quick_ball_hold_to_move_duration_title),
                                             value = (viewModel.quickBallHoldToMoveDuration.longValue / 1000f),
-                                            onValueChange = { viewModel.setQuickBallHoldToMoveDuration((it * 1000).toLong()) },
+                                            onValueChange = { viewModel.setQuickBallHoldToMoveDuration(Math.round(it * 1000.0)) },
                                             valueRange = 0.2f..1.2f,
                                             steps = 9,
                                             icon = R.drawable.rounded_timer_24,

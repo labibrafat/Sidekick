@@ -1,0 +1,5 @@
+- Fixed Quick Ball auto-collapse delay so configured timers work reliably and pause while holding the ball
+- Fixed center × hold-to-drag accidentally triggering while sliding onto a shortcut
+- Fixed Quick Ball pill gesture timing race on rapid taps and long presses
+- Improved flashlight camera selection and confirmed torch state tracking
+- Removed unused permission helpers and strings
