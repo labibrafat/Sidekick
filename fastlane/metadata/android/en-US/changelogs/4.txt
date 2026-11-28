@@ -1,0 +1,3 @@
+- Disabled Google DEPENDENCY_INFO_BLOCK in release APKs for IzzyOnDroid compliance
+- Added Fastlane metadata and automatic per-release changelogs for Obtainium & IzzyOnDroid
+- Warmed up torch state on service connect and cleaned up unused permission strings

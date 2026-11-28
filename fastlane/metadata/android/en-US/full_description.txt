@@ -1,0 +1,12 @@
+Sidekick is a 100% offline, Material 3 floating assistive touch dock and radial Quick Ball for Android.
+
+Key Features:
+- Dual Interaction Modes: Click-to-Select (tap to expand radial shortcuts, tap center X to collapse, or hold X to drag & reposition) and Flick-to-Select (swipe outward in one motion).
+- Up to 9 Reorderable Shortcuts: Back, Home, Recents, Lock Screen, Screenshot, Split Screen, Notifications, Quick Settings, Flashlight, Sound/DND modes, Media Controls, Auto-Brightness, and App Launchers.
+- Material 3 & Pitch Black Styling: Light, Dark, System, Material You Wallpaper Accent, true #000000 Pitch Black AMOLED, 57 preset overlay themes, 15 connector styles, and custom pill/ball shapes.
+- Tuned Haptics & Keyboard Awareness: Distinct Light/Medium/Strong haptics, hover detents, configurable launch haptics, and automatic upward lift above open keyboards.
+- 100% Offline & Private: Zero INTERNET permission, zero analytics, zero tracking.
+
+Permissions:
+- Accessibility Service (canRetrieveWindowContent): Displays the overlay, performs global navigation actions, detects foreground apps for per-app auto-hide, and reads keyboard bounds.
+- QUERY_ALL_PACKAGES: Lists installed apps for the shortcut app picker and auto-hide selector.

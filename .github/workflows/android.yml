@@ -87,19 +87,38 @@ jobs:
         if: always()
         run: rm -f "${{ runner.temp }}/release.jks"
 
-      - name: Prepare release filename
+      - name: Prepare release filename & notes
         run: |
           TAG="${GITHUB_REF_NAME}"
           mkdir -p release-apks
           cp app/build/outputs/apk/release/app-release.apk "release-apks/Sidekick-${TAG}.apk"
+
+          VERSION_CODE=$(grep -oE 'versionCode\s*=\s*[0-9]+' app/build.gradle.kts | grep -oE '[0-9]+' | head -n1)
+          CHANGELOG_FILE="fastlane/metadata/android/en-US/changelogs/${VERSION_CODE}.txt"
+          if [ -n "$VERSION_CODE" ] && [ -f "$CHANGELOG_FILE" ]; then
+            NOTES=$(cat "$CHANGELOG_FILE")
+          else
+            PREV_TAG=$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || echo "")
+            if [ -n "$PREV_TAG" ]; then
+              NOTES=$(git log "${PREV_TAG}..HEAD" --pretty=format:"- %s" -n 10)
+            else
+              NOTES="- Initial release"
+            fi
+          fi
+
+          {
+            echo "### What's New"
+            echo ""
+            echo "$NOTES"
+            echo ""
+            echo "---"
+            echo "- Install \`Sidekick-${TAG}.apk\` directly on Android 8.0+ (API 26+)."
+            echo "- 100% offline: zero internet permissions or tracking."
+          } > release_notes.md
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: release-apks/*.apk
           name: Sidekick ${{ github.ref_name }}
-          body: |
-            Official release of **Sidekick** — a 100% offline, Material 3 floating assistive touch dock and radial Quick Ball for Android.
-
-            - Install `Sidekick-${{ github.ref_name }}.apk` directly on Android 8.0+ (API 26+).
-            - 100% offline: zero internet permissions or tracking.
+          body_path: release_notes.md
