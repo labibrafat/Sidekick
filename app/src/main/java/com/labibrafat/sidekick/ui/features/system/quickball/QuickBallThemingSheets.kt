@@ -65,7 +65,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.labibrafat.sidekick.R
 import com.labibrafat.sidekick.domain.diy.Action
-import com.labibrafat.sidekick.ui.core.sheets.EssentialsBottomSheet
+import com.labibrafat.sidekick.ui.core.sheets.SidekickBottomSheet
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
@@ -211,7 +211,7 @@ fun QuickBallConnectorSheet(
 ) {
     val colors = MaterialTheme.colorScheme
 
-    EssentialsBottomSheet(onDismissRequest = onDismissRequest) {
+    SidekickBottomSheet(onDismissRequest = onDismissRequest) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -298,7 +298,7 @@ fun QuickBallPresetThemeSheet(
 ) {
     val colors = MaterialTheme.colorScheme
 
-    EssentialsBottomSheet(onDismissRequest = onDismissRequest) {
+    SidekickBottomSheet(onDismissRequest = onDismissRequest) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

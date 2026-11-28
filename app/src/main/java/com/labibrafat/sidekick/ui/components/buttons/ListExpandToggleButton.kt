@@ -10,8 +10,6 @@
 package com.labibrafat.sidekick.ui.components.buttons
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -26,9 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
@@ -37,13 +32,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.labibrafat.sidekick.R
-import com.labibrafat.sidekick.translation.TranslationManager
-import com.labibrafat.sidekick.translation.ui.TranslationBottomSheet
-import com.labibrafat.sidekick.translation.ui.TranslationMenuItems
-import com.labibrafat.sidekick.ui.components.menus.SegmentedDropdownMenu
 import com.labibrafat.sidekick.utils.HapticUtil
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ListExpandToggleButton(
     isExpanded: Boolean,
@@ -55,12 +45,7 @@ fun ListExpandToggleButton(
     collapsedText: String? = null,
     iconRes: Int? = null,
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
     val view = LocalView.current
-    val isTranslationModeActive by TranslationManager.isTranslationModeEnabled
-
-    var showMenu by remember { mutableStateOf(false) }
-    var translationSheetKey by remember { mutableStateOf<String?>(null) }
 
     val rotationDegree by animateFloatAsState(
         targetValue = if (isExpanded) 180f else 0f,
@@ -82,21 +67,7 @@ fun ListExpandToggleButton(
         }
 
     Box(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .combinedClickable(
-                    onClick = {},
-                    onLongClick =
-                        if (isTranslationModeActive) {
-                            {
-                                HapticUtil.performVirtualKeyHaptic(view)
-                                showMenu = true
-                            }
-                        } else {
-                            null
-                        },
-                ),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Button(
             onClick = {
@@ -136,31 +107,5 @@ fun ListExpandToggleButton(
                 fontWeight = FontWeight.SemiBold,
             )
         }
-
-        SegmentedDropdownMenu(
-            expanded = showMenu,
-            onDismissRequest = { showMenu = false },
-        ) {
-            TranslationMenuItems(
-                title = title,
-                description = description,
-                onSelectKey = { key ->
-                    showMenu = false
-                    translationSheetKey = key
-                },
-            )
-        }
-    }
-
-    val targetKey = translationSheetKey
-    if (targetKey != null) {
-        val resolvedKey =
-            remember(targetKey) {
-                TranslationManager.resolveKey(context, targetKey) ?: targetKey
-            }
-        TranslationBottomSheet(
-            stringKey = resolvedKey,
-            onDismissRequest = { translationSheetKey = null },
-        )
     }
 }

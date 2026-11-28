@@ -102,7 +102,6 @@ fun FeatureCard(
     )
     val view = LocalView.current
     var showMenu by remember { mutableStateOf(false) }
-    var translationSheetKey by remember { mutableStateOf<String?>(null) }
 
     val menuState = com.labibrafat.sidekick.ui.state.LocalMenuStateManager.current
     androidx.compose.runtime.DisposableEffect(showMenu) {
@@ -370,18 +369,6 @@ fun FeatureCard(
                 expanded = showMenu,
                 onDismissRequest = { showMenu = false },
             ) {
-                val isTranslationModeActive by com.labibrafat.sidekick.translation.TranslationManager.isTranslationModeEnabled
-                if (isTranslationModeActive) {
-                    com.labibrafat.sidekick.translation.ui.TranslationMenuItems(
-                        title = title,
-                        description = description ?: descriptionOverride,
-                        onSelectKey = { key ->
-                            showMenu = false
-                            translationSheetKey = key
-                        },
-                    )
-                }
-
                 if (onPinToggle != null) {
                     SegmentedDropdownMenuItem(
                         text = {
@@ -435,11 +422,4 @@ fun FeatureCard(
             }
         },
     )
-
-    if (translationSheetKey != null) {
-        com.labibrafat.sidekick.translation.ui.TranslationBottomSheet(
-            stringKey = translationSheetKey!!,
-            onDismissRequest = { translationSheetKey = null },
-        )
-    }
 }

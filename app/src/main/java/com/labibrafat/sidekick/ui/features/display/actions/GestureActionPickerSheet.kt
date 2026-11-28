@@ -34,7 +34,7 @@ import com.labibrafat.sidekick.domain.diy.Action
 import com.labibrafat.sidekick.domain.diy.ActionRegistry
 import com.labibrafat.sidekick.ui.components.CategoryExpandableSection
 import com.labibrafat.sidekick.ui.core.containers.RoundedCardContainer
-import com.labibrafat.sidekick.ui.core.sheets.EssentialsBottomSheet
+import com.labibrafat.sidekick.ui.core.sheets.SidekickBottomSheet
 import com.labibrafat.sidekick.ui.features.system.RemapActionItem
 import com.labibrafat.sidekick.viewmodels.MainViewModel
 
@@ -52,7 +52,7 @@ fun GestureActionPickerSheet(
     }
     if (!showPicker) return
 
-    EssentialsBottomSheet(
+    SidekickBottomSheet(
         onDismissRequest = {
             showPicker = false
         },

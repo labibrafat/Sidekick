@@ -5,7 +5,7 @@
  * Feature Module: Core UI Components
  * File: PermissionCard.kt
  * Description: Material 3 card container for rendering permission requirement states,
- * action triggers, Shizuku options, and guidance instructions.
+ * action triggers, and guidance instructions.
  */
 
 package com.labibrafat.sidekick.ui.core.cards
@@ -44,11 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.labibrafat.sidekick.R
-import com.labibrafat.sidekick.translation.TranslationManager
-import com.labibrafat.sidekick.translation.ui.TranslationBottomSheet
 import com.labibrafat.sidekick.ui.theme.Shapes
-import com.labibrafat.sidekick.ui.components.menus.SegmentedDropdownMenu
-import com.labibrafat.sidekick.ui.components.menus.SegmentedDropdownMenuItem
 import com.labibrafat.sidekick.utils.HapticUtil
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -63,9 +59,6 @@ fun PermissionCard(
     modifier: Modifier = Modifier,
     secondaryActionLabel: Any? = null, // Can be Int or String
     onSecondaryActionClick: (() -> Unit)? = null,
-    shizukuActionLabel: Any? = null,
-    shizukuActionEnabled: Boolean = false,
-    onShizukuActionClick: (() -> Unit)? = null,
     instructions: Any? = null,
     description: Any? = null,
 ) {
@@ -100,23 +93,12 @@ fun PermissionCard(
             else -> null
         }
 
-    val resolvedShizukuLabel =
-        when (shizukuActionLabel) {
-            is Int -> stringResource(id = shizukuActionLabel)
-            is String -> shizukuActionLabel
-            else -> null
-        }
-
     val resolvedInstructions =
         when (instructions) {
             is Int -> stringResource(id = instructions)
             is String -> instructions
             else -> null
         }
-
-    var showMenu by remember { mutableStateOf(false) }
-    var translationSheetKey by remember { mutableStateOf<String?>(null) }
-    val isTranslationModeActive by TranslationManager.isTranslationModeEnabled
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -132,12 +114,7 @@ fun PermissionCard(
         ) {
             Box {
                 ListItem(
-                    onClick = {
-                        if (isTranslationModeActive) {
-                            HapticUtil.performVirtualKeyHaptic(view)
-                            showMenu = true
-                        }
-                    },
+                    onClick = {},
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     colors =
@@ -195,79 +172,6 @@ fun PermissionCard(
                         )
                     },
                 )
-
-                if (isTranslationModeActive) {
-                    SegmentedDropdownMenu(
-                        expanded = showMenu,
-                        onDismissRequest = { showMenu = false },
-                    ) {
-                        val context = LocalContext.current
-                        val keyTitle =
-                            remember(title) { TranslationManager.resolveKey(context, title) }
-                        val keyDesc =
-                            remember(description) {
-                                TranslationManager.resolveKey(
-                                    context,
-                                    description,
-                                )
-                            }
-                        val keyInst =
-                            remember(instructions) {
-                                TranslationManager.resolveKey(
-                                    context,
-                                    instructions,
-                                )
-                            }
-
-                        if (keyTitle != null) {
-                            SegmentedDropdownMenuItem(
-                                text = { Text("Translate Title ($keyTitle)") },
-                                onClick = {
-                                    showMenu = false
-                                    translationSheetKey = keyTitle
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.rounded_translate_24),
-                                        contentDescription = null,
-                                    )
-                                },
-                            )
-                        }
-
-                        if (keyDesc != null) {
-                            SegmentedDropdownMenuItem(
-                                text = { Text("Translate Description ($keyDesc)") },
-                                onClick = {
-                                    showMenu = false
-                                    translationSheetKey = keyDesc
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.rounded_translate_24),
-                                        contentDescription = null,
-                                    )
-                                },
-                            )
-                        }
-
-                        if (keyInst != null) {
-                            SegmentedDropdownMenuItem(
-                                text = { Text("Translate Instructions ($keyInst)") },
-                                onClick = {
-                                    showMenu = false
-                                    translationSheetKey = keyInst
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.rounded_translate_24),
-                                        contentDescription = null,
-                                    )
-                                },
-                            )
-                        }
-                    }
-                }
             }
 
             Box(modifier = Modifier.padding(horizontal = 12.dp)) {
@@ -358,29 +262,9 @@ fun PermissionCard(
                                 Text(resolvedActionLabel)
                             }
                         }
-
-                        if (resolvedShizukuLabel != null && onShizukuActionClick != null) {
-                            Button(
-                                onClick = {
-                                    HapticUtil.performVirtualKeyHaptic(view)
-                                    onShizukuActionClick()
-                                },
-                                enabled = shizukuActionEnabled,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(resolvedShizukuLabel)
-                            }
-                        }
                     }
                 }
             }
         }
-    }
-
-    if (translationSheetKey != null) {
-        TranslationBottomSheet(
-            stringKey = translationSheetKey!!,
-            onDismissRequest = { translationSheetKey = null },
-        )
     }
 }

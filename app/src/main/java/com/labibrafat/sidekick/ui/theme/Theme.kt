@@ -94,11 +94,3 @@ fun SidekickTheme(
         )
     }
 }
-
-@Composable
-fun EssentialsTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    pitchBlackTheme: Boolean = false,
-    dynamicColor: Boolean = true,
-    content: @Composable () -> Unit,
-) = SidekickTheme(darkTheme, pitchBlackTheme, dynamicColor, content)

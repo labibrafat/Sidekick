@@ -84,7 +84,7 @@ import com.labibrafat.sidekick.ui.core.containers.RoundedCardContainer
 import com.labibrafat.sidekick.ui.core.pickers.ColorSwatchPicker
 import com.labibrafat.sidekick.ui.core.pickers.SegmentedPicker
 import com.labibrafat.sidekick.ui.core.sheets.AppSelectionSheet
-import com.labibrafat.sidekick.ui.core.sheets.EssentialsBottomSheet
+import com.labibrafat.sidekick.ui.core.sheets.SidekickBottomSheet
 import com.labibrafat.sidekick.ui.core.sheets.PermissionItem
 import com.labibrafat.sidekick.ui.core.sheets.PermissionsBottomSheet
 import com.labibrafat.sidekick.ui.core.sheets.SingleAppSelectionSheet
@@ -311,7 +311,7 @@ fun QuickBallSettingsUI(
 
     // Ball style sheet
     if (showBallStyleSheet) {
-        EssentialsBottomSheet(
+        SidekickBottomSheet(
             onDismissRequest = { showBallStyleSheet = false },
         ) {
             Text(
@@ -365,7 +365,7 @@ fun QuickBallSettingsUI(
 
     // Pill style sheet
     if (showPillStyleSheet) {
-        EssentialsBottomSheet(
+        SidekickBottomSheet(
             onDismissRequest = { showPillStyleSheet = false },
         ) {
             Text(
@@ -433,7 +433,7 @@ fun QuickBallSettingsUI(
 
     // Shortcut display style sheet
     if (showShortcutStyleSheet) {
-        EssentialsBottomSheet(
+        SidekickBottomSheet(
             onDismissRequest = { showShortcutStyleSheet = false },
         ) {
             Text(
@@ -487,7 +487,7 @@ fun QuickBallSettingsUI(
 
     // System icon pack sheet
     if (showIconPackSheet) {
-        EssentialsBottomSheet(
+        SidekickBottomSheet(
             onDismissRequest = { showIconPackSheet = false },
         ) {
             Text(

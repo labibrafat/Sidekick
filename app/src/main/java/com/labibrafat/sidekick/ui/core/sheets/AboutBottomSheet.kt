@@ -81,7 +81,7 @@ fun AboutBottomSheet(
         }.getOrNull()
     }
 
-    EssentialsBottomSheet(
+    SidekickBottomSheet(
         onDismissRequest = onDismissRequest,
     ) {
         Column(

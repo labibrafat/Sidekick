@@ -33,9 +33,30 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("release") {
+            val keystorePath = System.getenv("KEYSTORE_PATH")
+                ?: providers.gradleProperty("SIDEKICK_KEYSTORE_PATH").orNull
+            if (!keystorePath.isNullOrBlank() && file(keystorePath).exists()) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("KEY_STORE_PASSWORD")
+                    ?: providers.gradleProperty("SIDEKICK_STORE_PASSWORD").orNull
+                keyAlias = System.getenv("KEY_ALIAS")
+                    ?: providers.gradleProperty("SIDEKICK_KEY_ALIAS").orNull
+                keyPassword = System.getenv("KEY_PASSWORD")
+                    ?: providers.gradleProperty("SIDEKICK_KEY_PASSWORD").orNull
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            val releaseSigning = signingConfigs.getByName("release")
+            if (releaseSigning.storeFile != null) {
+                signingConfig = releaseSigning
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

@@ -701,7 +701,6 @@ class SidekickHandler(
     /* -------------------- Expanded Radial Menu Window -------------------- */
 
     private fun expandMenu(isFlick: Boolean = false) {
-        Log.d(TAG, "expandMenu() called, isExpanded=$isExpanded, isStashed=$isStashed, isFlick=$isFlick")
         if (isExpanded) return
         isExpanded = true
         fabView?.setExpanded(true)
@@ -817,7 +816,6 @@ class SidekickHandler(
     }
 
     private fun collapseMenu() {
-        Log.d(TAG, "collapseMenu() called, isExpanded=$isExpanded")
         pillView?.alpha = 1.0f
         if (!isExpanded) return
         isExpanded = false
@@ -907,6 +905,11 @@ class SidekickHandler(
                     service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT)
                 }
             }
+            is Action.SplitScreen -> {
+                QuickBallHud.show(service, action)
+                @Suppress("DEPRECATION")
+                service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)
+            }
             else -> {
                 QuickBallHud.show(service, action)
                 scope.launch {
@@ -920,8 +923,7 @@ class SidekickHandler(
         action is Action.OpenApp ||
             action is Action.AIAssistant ||
             action is Action.OpenCamera ||
-            action is Action.OpenVideoCamera ||
-            action is Action.OpenQrScanner
+            action is Action.OpenVideoCamera
 
     private fun removeMenuWindow() {
         menuView?.let {

@@ -42,7 +42,7 @@ import com.labibrafat.sidekick.ui.core.cards.IconToggleItem
 import com.labibrafat.sidekick.ui.core.containers.RoundedCardContainer
 import com.labibrafat.sidekick.ui.core.pickers.SegmentedPicker
 import com.labibrafat.sidekick.ui.core.sheets.AboutBottomSheet
-import com.labibrafat.sidekick.ui.core.sheets.EssentialsBottomSheet
+import com.labibrafat.sidekick.ui.core.sheets.SidekickBottomSheet
 import com.labibrafat.sidekick.ui.core.sheets.SIDEKICK_GITHUB_URL
 import com.labibrafat.sidekick.ui.core.sheets.openExternalUrl
 import com.labibrafat.sidekick.ui.features.system.QuickBallSettingsUI
@@ -93,7 +93,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 if (showThemeSheet) {
-                    EssentialsBottomSheet(
+                    SidekickBottomSheet(
                         onDismissRequest = { showThemeSheet = false },
                     ) {
                         Column(

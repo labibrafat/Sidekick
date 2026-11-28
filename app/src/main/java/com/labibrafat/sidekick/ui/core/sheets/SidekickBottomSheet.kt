@@ -3,8 +3,8 @@
  * License: MIT License
  *
  * Feature Module: UI Core Components
- * File: EssentialsBottomSheet.kt
- * Description: Reusable core UI component for EssentialsBottomSheet.kt.
+ * File: SidekickBottomSheet.kt
+ * Description: Reusable core UI bottom sheet component for Sidekick.
  */
 
 package com.labibrafat.sidekick.ui.core.sheets
@@ -30,7 +30,7 @@ import androidx.compose.ui.graphics.Color
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EssentialsBottomSheet(
+fun SidekickBottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),

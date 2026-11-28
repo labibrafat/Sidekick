@@ -38,7 +38,6 @@ object ActionRegistry {
             Action.AIAssistant,
             Action.OpenCamera,
             Action.OpenVideoCamera,
-            Action.OpenQrScanner,
         )
 
         val soundMediaActions = listOf(
@@ -53,18 +52,6 @@ object ActionRegistry {
             Action.MediaPrevious,
         )
 
-        val connectivityActions = listOf(
-            Action.ToggleWifi,
-            Action.TurnOnWifi,
-            Action.TurnOffWifi,
-            Action.ToggleCellularData,
-            Action.TurnOnCellularData,
-            Action.TurnOffCellularData,
-            Action.ToggleHotspot,
-            Action.TurnOnHotspot,
-            Action.TurnOffHotspot,
-        )
-
         val displayActions = listOf(
             Action.ToggleAutoBrightness,
             Action.TurnOnAutoBrightness,
@@ -75,7 +62,6 @@ object ActionRegistry {
             ActionCategory(R.string.diy_category_system, systemNavigationActions),
             ActionCategory(R.string.diy_category_apps, toolActions),
             ActionCategory(R.string.diy_category_sound_media, soundMediaActions),
-            ActionCategory(R.string.diy_category_connectivity, connectivityActions),
             ActionCategory(R.string.diy_category_display, displayActions),
         )
     }

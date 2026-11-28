@@ -30,6 +30,22 @@ class SidekickActionTest {
     }
 
     @Test
+    fun testImplementedActionsListSerialization() {
+        val actions = listOf(
+            Action.Back,
+            Action.SplitScreen,
+            Action.ToggleDoNotDisturb,
+            Action.ToggleMediaVolume,
+            Action.CycleSoundModes,
+            Action.ToggleAutoBrightness,
+            Action.OpenApp("com.whatsapp"),
+        )
+        val json = ActionGsonAdapter.listToJson(actions)
+        val restored = ActionGsonAdapter.listFromJson(json)
+        assertEquals(actions, restored)
+    }
+
+    @Test
     fun testInvalidJsonFallback() {
         val fallback = ActionGsonAdapter.fromJson("invalid json string {}")
         assertNull(fallback)

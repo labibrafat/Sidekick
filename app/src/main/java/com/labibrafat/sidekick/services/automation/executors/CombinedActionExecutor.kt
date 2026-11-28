@@ -9,17 +9,18 @@
 
 package com.labibrafat.sidekick.services.automation.executors
 
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
-import android.os.Build
 import android.provider.MediaStore
 import android.provider.Settings
 import android.view.KeyEvent
 import com.labibrafat.sidekick.domain.diy.Action
 import com.labibrafat.sidekick.ui.activities.LockscreenActionActivity
 import com.labibrafat.sidekick.utils.HapticUtil
+import com.labibrafat.sidekick.utils.PermissionUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -41,10 +42,16 @@ object CombinedActionExecutor {
                 is Action.AIAssistant -> openAssistant(context)
                 is Action.HapticVibration -> HapticUtil.performCustomHaptic(context, 0.6f)
                 is Action.ToggleMute -> toggleMute(context)
+                is Action.ToggleDoNotDisturb -> toggleDoNotDisturb(context)
                 is Action.ToggleVibrate -> toggleVibrate(context)
+                is Action.ToggleMediaVolume -> toggleMediaVolume(context)
+                is Action.CycleSoundModes -> cycleSoundModes(context)
                 is Action.MediaPlayPause -> sendMediaKey(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
                 is Action.MediaNext -> sendMediaKey(context, KeyEvent.KEYCODE_MEDIA_NEXT)
                 is Action.MediaPrevious -> sendMediaKey(context, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+                is Action.TurnOnAutoBrightness -> setAutoBrightness(context, true)
+                is Action.TurnOffAutoBrightness -> setAutoBrightness(context, false)
+                is Action.ToggleAutoBrightness -> setAutoBrightness(context, null)
                 else -> {}
             }
         }
@@ -113,20 +120,90 @@ object CombinedActionExecutor {
     }
 
     private fun toggleMute(context: Context) {
-        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
-        if (audioManager.ringerMode == AudioManager.RINGER_MODE_SILENT) {
-            audioManager.ringerMode = AudioManager.RINGER_MODE_NORMAL
-        } else {
-            audioManager.ringerMode = AudioManager.RINGER_MODE_SILENT
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        if (nm != null && !nm.isNotificationPolicyAccessGranted) {
+            PermissionUtils.openNotificationPolicySettings(context)
+            return
         }
+        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        audioManager.ringerMode =
+            if (audioManager.ringerMode == AudioManager.RINGER_MODE_SILENT) {
+                AudioManager.RINGER_MODE_NORMAL
+            } else {
+                AudioManager.RINGER_MODE_SILENT
+            }
+    }
+
+    private fun toggleDoNotDisturb(context: Context) {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        if (!nm.isNotificationPolicyAccessGranted) {
+            PermissionUtils.openNotificationPolicySettings(context)
+            return
+        }
+        val nextFilter =
+            if (nm.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL) {
+                NotificationManager.INTERRUPTION_FILTER_PRIORITY
+            } else {
+                NotificationManager.INTERRUPTION_FILTER_ALL
+            }
+        runCatching { nm.setInterruptionFilter(nextFilter) }
     }
 
     private fun toggleVibrate(context: Context) {
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
-        if (audioManager.ringerMode == AudioManager.RINGER_MODE_VIBRATE) {
-            audioManager.ringerMode = AudioManager.RINGER_MODE_NORMAL
-        } else {
-            audioManager.ringerMode = AudioManager.RINGER_MODE_VIBRATE
+        audioManager.ringerMode =
+            if (audioManager.ringerMode == AudioManager.RINGER_MODE_VIBRATE) {
+                AudioManager.RINGER_MODE_NORMAL
+            } else {
+                AudioManager.RINGER_MODE_VIBRATE
+            }
+    }
+
+    private fun toggleMediaVolume(context: Context) {
+        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        audioManager.adjustStreamVolume(
+            AudioManager.STREAM_MUSIC,
+            AudioManager.ADJUST_TOGGLE_MUTE,
+            AudioManager.FLAG_SHOW_UI,
+        )
+    }
+
+    private fun cycleSoundModes(context: Context) {
+        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        val canSilent = nm?.isNotificationPolicyAccessGranted == true
+        val nextMode = when (audioManager.ringerMode) {
+            AudioManager.RINGER_MODE_NORMAL -> AudioManager.RINGER_MODE_VIBRATE
+            AudioManager.RINGER_MODE_VIBRATE ->
+                if (canSilent) AudioManager.RINGER_MODE_SILENT else AudioManager.RINGER_MODE_NORMAL
+            else -> AudioManager.RINGER_MODE_NORMAL
+        }
+        runCatching { audioManager.ringerMode = nextMode }
+    }
+
+    private fun setAutoBrightness(context: Context, enable: Boolean?) {
+        if (!PermissionUtils.canWriteSystemSettings(context)) {
+            PermissionUtils.openWriteSettings(context)
+            return
+        }
+        val resolver = context.contentResolver
+        val currentMode = Settings.System.getInt(
+            resolver,
+            Settings.System.SCREEN_BRIGHTNESS_MODE,
+            Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
+        )
+        val targetMode = when (enable) {
+            true -> Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
+            false -> Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
+            null ->
+                if (currentMode == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC) {
+                    Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
+                } else {
+                    Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
+                }
+        }
+        runCatching {
+            Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE, targetMode)
         }
     }
 

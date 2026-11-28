@@ -49,9 +49,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val isOverlayPermissionGranted = mutableStateOf(false)
     val isNotificationPolicyAccessGranted = mutableStateOf(false)
     val isWriteSettingsEnabled = mutableStateOf(false)
-    val isShizukuPermissionGranted = mutableStateOf(false)
-    val isRootPermissionGranted = mutableStateOf(false)
-    val isWriteSecureSettingsEnabled = mutableStateOf(false)
 
     val isQuickBallEnabled = mutableStateOf(settingsRepository.isQuickBallEnabled())
     val quickBallSize = mutableFloatStateOf(settingsRepository.getQuickBallSize())

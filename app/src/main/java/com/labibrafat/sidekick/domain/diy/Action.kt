@@ -85,21 +85,18 @@ sealed interface Action {
     data object ToggleFlashlight : Action {
         override val title: Int = R.string.diy_action_toggle_flashlight
         override val icon: Int = R.drawable.qb_classic_torch
-        override val permissions: List<String> = listOf("CAMERA")
     }
 
     @Keep
     data object TurnOnFlashlight : Action {
         override val title: Int = R.string.diy_action_turn_on_flashlight
         override val icon: Int = R.drawable.qb_classic_torch
-        override val permissions: List<String> = listOf("CAMERA")
     }
 
     @Keep
     data object TurnOffFlashlight : Action {
         override val title: Int = R.string.diy_action_turn_off_flashlight
         override val icon: Int = R.drawable.qb_classic_torch
-        override val permissions: List<String> = listOf("CAMERA")
     }
 
     @Keep
@@ -121,12 +118,6 @@ sealed interface Action {
     data object OpenVideoCamera : Action {
         override val title: Int = R.string.diy_action_open_video_camera
         override val icon: Int = R.drawable.rounded_videocam_24
-    }
-
-    @Keep
-    data object OpenQrScanner : Action {
-        override val title: Int = R.string.diy_action_open_qr_scanner
-        override val icon: Int = R.drawable.rounded_search_24
     }
 
     @Keep
@@ -191,60 +182,6 @@ sealed interface Action {
     data object MediaPrevious : Action {
         override val title: Int = R.string.diy_action_media_previous
         override val icon: Int = R.drawable.rounded_skip_previous_24
-    }
-
-    @Keep
-    data object TurnOnWifi : Action {
-        override val title: Int = R.string.diy_action_turn_on_wifi
-        override val icon: Int = R.drawable.qb_classic_wifi
-    }
-
-    @Keep
-    data object TurnOffWifi : Action {
-        override val title: Int = R.string.diy_action_turn_off_wifi
-        override val icon: Int = R.drawable.qb_classic_wifi
-    }
-
-    @Keep
-    data object ToggleWifi : Action {
-        override val title: Int = R.string.diy_action_toggle_wifi
-        override val icon: Int = R.drawable.qb_classic_wifi
-    }
-
-    @Keep
-    data object TurnOnCellularData : Action {
-        override val title: Int = R.string.diy_action_turn_on_cellular
-        override val icon: Int = R.drawable.qb_classic_mobile_data
-    }
-
-    @Keep
-    data object TurnOffCellularData : Action {
-        override val title: Int = R.string.diy_action_turn_off_cellular
-        override val icon: Int = R.drawable.qb_classic_mobile_data
-    }
-
-    @Keep
-    data object ToggleCellularData : Action {
-        override val title: Int = R.string.diy_action_toggle_cellular
-        override val icon: Int = R.drawable.qb_classic_mobile_data
-    }
-
-    @Keep
-    data object TurnOnHotspot : Action {
-        override val title: Int = R.string.diy_action_turn_on_hotspot
-        override val icon: Int = R.drawable.qb_classic_wifi
-    }
-
-    @Keep
-    data object TurnOffHotspot : Action {
-        override val title: Int = R.string.diy_action_turn_off_hotspot
-        override val icon: Int = R.drawable.qb_classic_wifi
-    }
-
-    @Keep
-    data object ToggleHotspot : Action {
-        override val title: Int = R.string.diy_action_toggle_hotspot
-        override val icon: Int = R.drawable.qb_classic_wifi
     }
 
     @Keep

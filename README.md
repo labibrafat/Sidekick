@@ -66,9 +66,12 @@ Sidekick has **no `INTERNET` permission**, **no `REQUEST_INSTALL_PACKAGES` permi
 
 Sidekick requests only the Android permissions required for local assistive shortcuts:
 
-- **Accessibility Service (`SidekickService`)**: Required to display the non-modal Quick Ball overlay across apps, perform global actions (Back, Home, Recents, Screenshot, Lock Screen, Split Screen), and respect per-app auto-hide exclusions. Use the built-in **Accessibility Menu** card inside Sidekick to jump straight to Sidekick inside Android Accessibility settings.
+- **Accessibility Service (`SidekickService`)**: Required to display the non-modal Quick Ball overlay across apps and perform global actions (Back, Home, Recents, Screenshot, Lock Screen, Split Screen).
+  - **`canRetrieveWindowContent`**: Used strictly locally to detect the active foreground app package (for per-app auto-hide rules) and read soft-keyboard (`TYPE_INPUT_METHOD`) screen bounds so the edge pill lifts above an open keyboard and restores afterward. Window text/input contents are never read, stored, or transmitted.
+  - Use the built-in **Accessibility Menu** card inside Sidekick to jump straight to Sidekick inside Android Accessibility settings.
 - **Sideloaded APK on Android 13–15+?**: First tap **Sidekick** inside Android Accessibility settings to trigger the *Restricted setting* prompt (otherwise the `⋮` three-dot menu in App Info will not appear). Then tap **Allow Restricted Settings (App Info)** inside Sidekick -> tap the `⋮` top-right menu -> **Allow restricted settings**, and enable Sidekick in Accessibility.
-- **Do Not Disturb / Camera / Vibration / Query Packages**: Used strictly locally for ringer/sound mode shortcuts, flashlight toggle, tactile haptics, and picking apps for app-launch slots.
+- **`QUERY_ALL_PACKAGES`**: Used strictly locally to list installed apps inside the Shortcut Slot App Picker and Per-App Auto-Hide selector.
+- **Do Not Disturb (`ACCESS_NOTIFICATION_POLICY`), Modify System Settings (`WRITE_SETTINGS`), & Vibration**: Used strictly locally for DND/silent sound mode shortcuts, auto-brightness toggles, and tactile haptics (no `CAMERA` permission is requested — the flashlight shortcut uses `CameraManager.setTorchMode` directly).
 
 ---
 

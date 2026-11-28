@@ -89,7 +89,6 @@ object QuickBallHud {
         @DrawableRes iconRes: Int,
         message: String,
     ) {
-        android.util.Log.d("QuickBallHud", "showInternal called: msg=$message, icon=$iconRes")
         if (Looper.myLooper() != Looper.getMainLooper()) {
             handler.post { showInternal(context, iconRes, message) }
             return
@@ -179,13 +178,11 @@ object QuickBallHud {
         if (view.parent == null) {
             try {
                 wm.addView(view, params)
-                android.util.Log.d("QuickBallHud", "Successfully added HUD view to WindowManager")
             } catch (e: WindowManager.BadTokenException) {
                 android.util.Log.w("QuickBallHud", "BadTokenException on TYPE_ACCESSIBILITY_OVERLAY, trying TYPE_APPLICATION_OVERLAY", e)
                 params.type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                 try {
                     wm.addView(view, params)
-                    android.util.Log.d("QuickBallHud", "Fallback added HUD view to WindowManager")
                 } catch (e2: Exception) {
                     android.util.Log.e("QuickBallHud", "Failed to add HUD view fallback", e2)
                     return

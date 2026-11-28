@@ -50,9 +50,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.labibrafat.sidekick.translation.TranslationManager
-import com.labibrafat.sidekick.translation.ui.TranslationBottomSheet
-import com.labibrafat.sidekick.ui.components.menus.SegmentedDropdownMenu
 import com.labibrafat.sidekick.utils.HapticUtil
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -85,10 +82,6 @@ fun IconToggleItem(
     val finalIconRes = icon ?: iconRes
     val finalDescription = subtitle ?: description
     val finalIsChecked = checked ?: isChecked
-    val isTranslationModeActive by TranslationManager.isTranslationModeEnabled
-
-    var showMenu by remember { mutableStateOf(false) }
-    var translationSheetKey by remember { mutableStateOf<String?>(null) }
 
     // ListItem's internal clickable consumes the down/up touch events even when `enabled` is
     // false (it only skips invoking onClick), so a click modifier chained onto the same node
@@ -110,32 +103,6 @@ fun IconToggleItem(
         }
     }
 
-    val onLongClickAction: (() -> Unit)? =
-        if (isTranslationModeActive) {
-            {
-                HapticUtil.performVirtualKeyHaptic(view)
-                showMenu = true
-            }
-        } else {
-            null
-        }
-
-    val renderMenu: @Composable () -> Unit = {
-        SegmentedDropdownMenu(
-            expanded = showMenu,
-            onDismissRequest = { showMenu = false },
-        ) {
-            com.labibrafat.sidekick.translation.ui.TranslationMenuItems(
-                title = title,
-                description = finalDescription,
-                onSelectKey = { key ->
-                    showMenu = false
-                    translationSheetKey = key
-                },
-            )
-        }
-    }
-
     Box(modifier = modifier.fillMaxWidth()) {
         if (showToggle) {
             if (onClick != null) {
@@ -149,7 +116,6 @@ fun IconToggleItem(
                             onDisabledClick()
                         }
                     },
-                    onLongClick = onLongClickAction,
                     enabled = enabled,
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -245,7 +211,6 @@ fun IconToggleItem(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
-                        renderMenu()
                     },
                 )
             } else {
@@ -264,7 +229,6 @@ fun IconToggleItem(
                             onDisabledClick()
                         }
                     },
-                    onLongClick = onLongClickAction,
                     enabled = enabled,
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -379,14 +343,12 @@ fun IconToggleItem(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
-                        renderMenu()
                     },
                 )
             }
         } else {
             ListItem(
                 onClick = onClickAction,
-                onLongClick = onLongClickAction,
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -428,7 +390,6 @@ fun IconToggleItem(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    renderMenu()
                 },
             )
         }
@@ -448,12 +409,5 @@ fun IconToggleItem(
                         ),
             )
         }
-    }
-
-    if (translationSheetKey != null) {
-        TranslationBottomSheet(
-            stringKey = translationSheetKey!!,
-            onDismissRequest = { translationSheetKey = null },
-        )
     }
 }

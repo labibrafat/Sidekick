@@ -49,9 +49,6 @@ data class PermissionItem(
     val secondaryActionLabel: Any? = null, // Can be Int or String
     val secondaryAction: (() -> Unit)? = null,
     val isGranted: Boolean = false,
-    val shizukuActionLabel: Any? = null,
-    val shizukuActionEnabled: Boolean = false,
-    val shizukuAction: (() -> Unit)? = null,
     val instructions: Any? = null,
 )
 
@@ -75,7 +72,7 @@ fun PermissionsBottomSheet(
         }
     }
 
-    EssentialsBottomSheet(
+    SidekickBottomSheet(
         onDismissRequest = onDismissRequest,
     ) {
         Column(
@@ -108,9 +105,6 @@ fun PermissionsBottomSheet(
                             onActionClick = { perm.action?.invoke() },
                             secondaryActionLabel = perm.secondaryActionLabel,
                             onSecondaryActionClick = { perm.secondaryAction?.invoke() },
-                            shizukuActionLabel = perm.shizukuActionLabel,
-                            shizukuActionEnabled = perm.shizukuActionEnabled,
-                            onShizukuActionClick = { perm.shizukuAction?.invoke() },
                             instructions = perm.instructions,
                             description = null,
                         )
@@ -147,9 +141,6 @@ fun PermissionsBottomSheet(
                                 onActionClick = { perm.action?.invoke() },
                                 secondaryActionLabel = perm.secondaryActionLabel,
                                 onSecondaryActionClick = { perm.secondaryAction?.invoke() },
-                                shizukuActionLabel = perm.shizukuActionLabel,
-                                shizukuActionEnabled = perm.shizukuActionEnabled,
-                                onShizukuActionClick = { perm.shizukuAction?.invoke() },
                                 instructions = perm.instructions,
                                 description = null,
                             )

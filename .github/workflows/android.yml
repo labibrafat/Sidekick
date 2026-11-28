@@ -71,14 +71,27 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build Installable APK
-        run: ./gradlew assembleDebug
+      - name: Decode release keystore
+        run: |
+          echo "${{ secrets.SIGNING_KEY }}" | base64 --decode > "${{ runner.temp }}/release.jks"
+
+      - name: Build Signed Minified Release APK
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew assembleRelease
+
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f "${{ runner.temp }}/release.jks"
 
       - name: Prepare release filename
         run: |
           TAG="${GITHUB_REF_NAME}"
           mkdir -p release-apks
-          cp app/build/outputs/apk/debug/app-debug.apk "release-apks/Sidekick-${TAG}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "release-apks/Sidekick-${TAG}.apk"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2

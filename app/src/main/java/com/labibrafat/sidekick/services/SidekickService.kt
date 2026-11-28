@@ -76,9 +76,7 @@ class SidekickService : AccessibilityService() {
         instance = this
         runCatching {
             serviceInfo = serviceInfo?.apply {
-                flags = flags or
-                    AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS or
-                    AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+                flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
             }
         }
         registerScreenReceiver()
