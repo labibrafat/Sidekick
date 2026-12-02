@@ -1,21 +1,14 @@
-/*
- * Copyright (c) 2026 sameerasw.com
- * License: MIT License
- *
- * Feature Module: System UI Components
- * File: RemapActionItem.kt
- * Description: Action list item with radio button, icon, and title.
- */
+// Copyright (c) 2026 sameerasw.com - MIT License
 
 package com.labibrafat.sidekick.ui.features.system
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -28,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.labibrafat.sidekick.R
 import com.labibrafat.sidekick.utils.HapticUtil
@@ -47,10 +41,14 @@ fun RemapActionItem(
         modifier =
             modifier
                 .fillMaxWidth()
-                .clickable {
-                    HapticUtil.performUIHaptic(view)
-                    onClick()
-                }.background(
+                .selectable(
+                    selected = isSelected,
+                    role = Role.RadioButton,
+                    onClick = {
+                        HapticUtil.performUIHaptic(view)
+                        onClick()
+                    },
+                ).background(
                     color = MaterialTheme.colorScheme.surfaceBright,
                     shape = RoundedCornerShape(MaterialTheme.shapes.extraSmall.bottomEnd),
                 ).padding(12.dp),
@@ -59,7 +57,7 @@ fun RemapActionItem(
     ) {
         RadioButton(
             selected = isSelected,
-            onClick = onClick,
+            onClick = null,
         )
 
         val resolvedTitle =

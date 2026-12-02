@@ -1,22 +1,10 @@
-/*
- * Copyright (c) 2026 sameerasw.com
- * License: MIT License
- *
- * Feature Module: Quick Ball Floating Window
- * File: FloatTouchView.kt
- * Description: Circular floating action ball handling dragging, edge physics, and touch dispatching.
- */
+// Copyright (c) 2026 sameerasw.com - MIT License
 
 package com.labibrafat.sidekick.ui.features.system.quickball
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.res.ColorStateList
-import android.content.res.Configuration
-import android.graphics.Color
 import android.graphics.Rect
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -28,11 +16,9 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import com.labibrafat.sidekick.R
 import com.labibrafat.sidekick.data.repository.SettingsRepository
-import com.labibrafat.sidekick.utils.IslandHaptics
-import com.labibrafat.sidekick.utils.HapticUtil
+import com.labibrafat.sidekick.utils.QuickBallHaptics
 import kotlin.math.abs
 import kotlin.math.hypot
-import kotlin.math.roundToInt
 
 class FloatTouchView @JvmOverloads constructor(
     context: Context,
@@ -60,6 +46,10 @@ class FloatTouchView @JvmOverloads constructor(
 
     private var startX = 0f
     private var startY = 0f
+    private var latestRawX = 0f
+    private var latestRawY = 0f
+    private var dragAnchorX = 0f
+    private var dragAnchorY = 0f
     private var isDragging = false
     private var isFlicking = false
     private var isMoveMode = false
@@ -68,8 +58,10 @@ class FloatTouchView @JvmOverloads constructor(
         Runnable {
             if (!isExpanded && !isFlicking) {
                 isMoveMode = true
+                dragAnchorX = latestRawX
+                dragAnchorY = latestRawY
                 if (settings.isQuickBallHaptic()) {
-                    IslandHaptics.thresholdReached(context)
+                    QuickBallHaptics.thresholdReached(context)
                 }
                 imageView.animate().scaleX(1.28f).scaleY(1.28f).setDuration(180L).start()
                 animate().scaleX(0.92f).scaleY(0.92f).alpha(0.9f).setDuration(180L).start()
@@ -85,66 +77,40 @@ class FloatTouchView @JvmOverloads constructor(
         val colors = QuickBallTheme.resolveColors(context, settings)
         val style = QuickBallBallStyle.fromName(settings.getQuickBallBallStyle())
         val isBorderEnabled = settings.isQuickBallBorderEnabled()
-        val borderWidthPx = if (isBorderEnabled) (settings.getQuickBallBorderWidth() * density).roundToInt() else 0
-        val ballBg = colors.ballColor
-        val ballIconColor = colors.ballIconColor
-        val ballBorderColor = colors.ballBorderColor
+        val borderWidthPx = if (isBorderEnabled) settings.getQuickBallBorderWidth() * density else 0f
+        val ballIconColor = QuickBallTheme.resolveBallIconColor(colors, style)
 
-        val bgDrawable = GradientDrawable()
-        when (style) {
-            QuickBallBallStyle.CLASSIC -> {
-                bgDrawable.shape = GradientDrawable.OVAL
-                bgDrawable.setColor(ballBg)
-                if (borderWidthPx > 0) {
-                    bgDrawable.setStroke(borderWidthPx, ballBorderColor)
-                }
-                imageView.setColorFilter(ballIconColor)
-            }
-            QuickBallBallStyle.OUTLINE -> {
-                bgDrawable.shape = GradientDrawable.OVAL
-                val glassBg = (ballBg and 0x00FFFFFF) or (0x28 shl 24)
-                bgDrawable.setColor(glassBg)
-                if (borderWidthPx > 0) {
-                    bgDrawable.setStroke(borderWidthPx, ballBorderColor)
-                }
-                imageView.setColorFilter(ballIconColor)
-            }
-            QuickBallBallStyle.SQUIRCLE -> {
-                bgDrawable.shape = GradientDrawable.RECTANGLE
-                bgDrawable.cornerRadius = 14f * density
-                bgDrawable.setColor(ballBg)
-                if (borderWidthPx > 0) {
-                    bgDrawable.setStroke(borderWidthPx, ballBorderColor)
-                }
-                imageView.setColorFilter(ballIconColor)
-            }
-            QuickBallBallStyle.NEON -> {
-                bgDrawable.shape = GradientDrawable.OVAL
-                bgDrawable.setColor(ballBg)
-                if (borderWidthPx > 0) {
-                    bgDrawable.setStroke(borderWidthPx, colors.accentColor)
-                }
-                imageView.setColorFilter(ballIconColor)
-            }
-            QuickBallBallStyle.MINIMAL -> {
-                bgDrawable.shape = GradientDrawable.OVAL
-                bgDrawable.setColor(colors.accentColor)
-                if (borderWidthPx > 0) {
-                    bgDrawable.setStroke(borderWidthPx, ballBorderColor)
-                }
-                imageView.setColorFilter(ballIconColor)
-            }
-        }
-
-        background = bgDrawable
+        background = BallBadgeDrawable(
+            style = style,
+            colors = colors,
+            borderWidthPx = borderWidthPx,
+            density = density,
+        )
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            foreground = RippleDrawable(ColorStateList.valueOf(Color.argb(50, 255, 255, 255)), null, background)
+            val maskScale = if (style == QuickBallBallStyle.MINIMAL) 0.72f else 1f
+            foreground = createOverlayRippleForeground(shapeKindForBallStyle(style), maskScale)
         }
 
+        imageView.setColorFilter(ballIconColor)
+
         val ballSizeDp = settings.getQuickBallSize()
-        val iconSizePx = ((ballSizeDp - 16f).coerceAtLeast(20f) * density).roundToInt()
+        val iconSizePx = ballIconSizePx(ballSizeDp, style, density)
         imageView.layoutParams = LayoutParams(iconSizePx, iconSizePx, Gravity.CENTER)
+    }
+
+    fun resetTouchState() {
+        handler.removeCallbacks(holdToMoveRunnable)
+        isDragging = false
+        isFlicking = false
+        isMoveMode = false
+        imageView.animate().cancel()
+        imageView.scaleX = 1f
+        imageView.scaleY = 1f
+        animate().cancel()
+        scaleX = 1f
+        scaleY = 1f
+        alpha = 1f
     }
 
     fun setExpanded(
@@ -169,6 +135,7 @@ class FloatTouchView @JvmOverloads constructor(
                 }
                 .start()
         } else {
+            imageView.animate().cancel()
             imageView.rotation = targetRotation
             imageView.setImageResource(drawableRes)
         }
@@ -177,9 +144,9 @@ class FloatTouchView @JvmOverloads constructor(
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (isExpanded && !isFlicking) {
-            if (event.action == MotionEvent.ACTION_UP) {
+            if (event.actionMasked == MotionEvent.ACTION_UP) {
                 if (settings.isQuickBallHaptic()) {
-                    IslandHaptics.openClick(context)
+                    QuickBallHaptics.dragStep(context)
                 }
                 listener?.onSingleTap()
             }
@@ -193,11 +160,13 @@ class FloatTouchView @JvmOverloads constructor(
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 if (settings.isQuickBallHaptic()) {
-                    IslandHaptics.touchDown(context)
+                    QuickBallHaptics.touchDown(context)
                 }
                 listener?.onTouchDown()
                 startX = event.rawX
                 startY = event.rawY
+                latestRawX = event.rawX
+                latestRawY = event.rawY
                 isDragging = false
                 isFlicking = false
                 isMoveMode = false
@@ -211,12 +180,12 @@ class FloatTouchView @JvmOverloads constructor(
             }
 
             MotionEvent.ACTION_MOVE -> {
-                val dx = event.rawX - startX
-                val dy = event.rawY - startY
-                val dist = hypot(dx, dy)
-
+                latestRawX = event.rawX
+                latestRawY = event.rawY
                 if (isMoveMode) {
-                    if (!isDragging && dist > touchSlop * 0.5f) {
+                    val dx = event.rawX - dragAnchorX
+                    val dy = event.rawY - dragAnchorY
+                    if (!isDragging && hypot(dx, dy) > touchSlop * 0.5f) {
                         isDragging = true
                     }
                     if (isDragging) {
@@ -225,35 +194,32 @@ class FloatTouchView @JvmOverloads constructor(
                     return true
                 }
 
-                val holdEnabled = settings.isQuickBallHoldToMoveEnabled() && !settings.isQuickBallLockPosition()
-                val flickEngageDist = if (holdEnabled) maxOf(touchSlop * 2.5f, width * 0.42f) else touchSlop
-                val holdCancelDist = if (holdEnabled) maxOf(touchSlop * 2.5f, width * 0.42f) else touchSlop
-
-                if (dist > flickEngageDist) {
-                    val isInward = if (onRight) {
-                        dx < -flickEngageDist * 0.5f && abs(dx) > abs(dy) * 0.9f
-                    } else {
-                        dx > flickEngageDist * 0.5f && abs(dx) > abs(dy) * 0.9f
-                    }
-
-                    // Check if inward swipe towards radial arc (Flick-to-Select)
-                    if (settings.isQuickBallFlickToSelect() && (isFlicking || isInward)) {
-                        handler.removeCallbacks(holdToMoveRunnable)
-                        if (!isFlicking) {
-                            isFlicking = true
-                            listener?.onFlickStart()
-                        }
-                        listener?.onFlickMove(event.rawX, event.rawY)
-                        return true
-                    }
-                } else if (isFlicking) {
+                if (isFlicking) {
                     listener?.onFlickMove(event.rawX, event.rawY)
                     return true
                 }
 
-                if (dist > holdCancelDist) {
-                    // User intentionally moved finger away before holding -> cancel hold timer
+                val dx = event.rawX - startX
+                val dy = event.rawY - startY
+                val dist = hypot(dx, dy)
+
+                val holdEnabled = settings.isQuickBallHoldToMoveEnabled() && !settings.isQuickBallLockPosition()
+                val engageDist = if (holdEnabled) maxOf(touchSlop * 1.4f, width * 0.28f) else touchSlop
+
+                if (dist > engageDist) {
                     handler.removeCallbacks(holdToMoveRunnable)
+                    val isInward = if (onRight) {
+                        dx < -engageDist * 0.45f && abs(dx) > abs(dy) * 0.65f
+                    } else {
+                        dx > engageDist * 0.45f && abs(dx) > abs(dy) * 0.65f
+                    }
+
+                    if (settings.isQuickBallFlickToSelect() && isInward) {
+                        isFlicking = true
+                        listener?.onFlickStart()
+                        listener?.onFlickMove(event.rawX, event.rawY)
+                        return true
+                    }
                 }
                 return true
             }
@@ -286,8 +252,12 @@ class FloatTouchView @JvmOverloads constructor(
                     return true
                 }
 
-                // Plain single tap on the floating ball
-                listener?.onSingleTap()
+                val dist = hypot(event.rawX - startX, event.rawY - startY)
+                if (dist <= touchSlop * 1.5f) {
+                    listener?.onSingleTap()
+                } else {
+                    listener?.onTouchCancel()
+                }
                 return true
             }
 

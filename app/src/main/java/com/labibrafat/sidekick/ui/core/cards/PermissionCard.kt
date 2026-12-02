@@ -1,12 +1,4 @@
-/*
- * Copyright (c) 2026 sameerasw.com
- * License: MIT License
- *
- * Feature Module: Core UI Components
- * File: PermissionCard.kt
- * Description: Material 3 card container for rendering permission requirement states,
- * action triggers, and guidance instructions.
- */
+// Copyright (c) 2026 sameerasw.com - MIT License
 
 package com.labibrafat.sidekick.ui.core.cards
 
@@ -30,14 +22,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -144,7 +131,7 @@ fun PermissionCard(
                                         if (resolvedDescription != null) {
                                             Spacer(modifier = Modifier.height(8.dp))
                                         }
-                                        Text(text = "Required for:", style = MaterialTheme.typography.bodySmall)
+                                        Text(text = stringResource(R.string.perm_required_for), style = MaterialTheme.typography.bodySmall)
                                         Spacer(modifier = Modifier.height(4.dp))
                                         dependentFeatures.forEach { f ->
                                             val resolvedFeature =

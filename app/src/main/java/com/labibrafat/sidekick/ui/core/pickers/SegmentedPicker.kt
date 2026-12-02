@@ -1,18 +1,8 @@
-/*
- * Copyright (c) 2026 sameerasw.com
- * License: MIT License
- *
- * Feature Module: Core UI Components
- * File: SegmentedPicker.kt
- * Description: Connected button group segmented picker control following Material 3 Expressive design.
- */
+// Copyright (c) 2026 sameerasw.com - MIT License
 
 package com.labibrafat.sidekick.ui.core.pickers
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonGroupDefaults
@@ -28,24 +19,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.labibrafat.sidekick.R
 import com.labibrafat.sidekick.utils.HapticUtil
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -56,13 +41,11 @@ fun <T> SegmentedPicker(
     onItemSelected: (T) -> Unit,
     labelProvider: (T) -> String,
     iconProvider: (@Composable (T) -> Unit)? = null,
-    textStyleProvider: ((T) -> androidx.compose.ui.text.TextStyle)? = null,
+    textStyleProvider: ((T) -> TextStyle)? = null,
     modifier: Modifier = Modifier,
     cornerShape: CornerSize = MaterialTheme.shapes.extraSmall.bottomEnd,
     containerColor: Color = MaterialTheme.colorScheme.surfaceBright,
-    contentPadding: PaddingValues = PaddingValues(10.dp),
-    title: Any? = null,
-    description: Any? = null,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
 ) {
     val view = LocalView.current
 
@@ -86,6 +69,7 @@ fun <T> SegmentedPicker(
                         HapticUtil.performUIHaptic(view)
                         onItemSelected(item)
                     },
+                    contentPadding = PaddingValues(horizontal = 2.dp, vertical = 6.dp),
                     modifier =
                         Modifier
                             .fillMaxWidth()
@@ -106,15 +90,18 @@ fun <T> SegmentedPicker(
                         }
                         if (label.isNotEmpty()) {
                             if (iconProvider != null) {
-                                Spacer(Modifier.padding(end = 8.dp))
+                                Spacer(Modifier.width(4.dp))
                             }
-                            val customStyle = textStyleProvider?.invoke(item) ?: androidx.compose.ui.text.TextStyle.Default
+                            val textStyle = textStyleProvider?.invoke(item)
+                                ?: MaterialTheme.typography.labelMedium.let { base ->
+                                    if (items.size >= 3) base.copy(letterSpacing = 0.sp) else base
+                                }
                             Text(
-                                label,
-                                fontSize = dimensionResource(R.dimen.font_small).value.sp,
-                                style = customStyle,
-                                modifier = Modifier.basicMarquee(),
+                                text = label,
+                                style = textStyle,
                                 maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }

@@ -1,11 +1,4 @@
-/*
- * Copyright (c) 2026 sameerasw.com
- * License: MIT License
- *
- * Feature Module: UI Core Components
- * File: AppToggleItem.kt
- * Description: Reusable core UI component for AppToggleItem.kt.
- */
+// Copyright (c) 2026 sameerasw.com - MIT License
 
 package com.labibrafat.sidekick.ui.core.cards
 
@@ -129,7 +122,7 @@ fun AppToggleItem(
                 if (icon != null) {
                     Image(
                         bitmap = icon,
-                        contentDescription = title,
+                        contentDescription = null,
                         modifier = Modifier.size(24.dp),
                         contentScale = ContentScale.Fit,
                     )
@@ -208,7 +201,7 @@ fun AppToggleItem(
                 if (icon != null) {
                     Image(
                         bitmap = icon,
-                        contentDescription = title,
+                        contentDescription = null,
                         modifier = Modifier.size(24.dp),
                         contentScale = ContentScale.Fit,
                     )

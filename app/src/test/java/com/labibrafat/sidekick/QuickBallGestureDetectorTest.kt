@@ -59,7 +59,12 @@ class QuickBallGestureDetectorTest {
         }
     }
 
-    private fun createHarness(enabled: Boolean = true): Triple<QuickBallGestureState, FakeScheduler, MutableList<String>> {
+    private fun createHarness(
+        enabled: Boolean = true,
+        hasMultiTapGestures: Boolean = true,
+        hasDoubleTap: Boolean = hasMultiTapGestures,
+        hasTripleTap: Boolean = hasMultiTapGestures,
+    ): Triple<QuickBallGestureState, FakeScheduler, MutableList<String>> {
         val scheduler = FakeScheduler()
         val events = mutableListOf<String>()
         val listener =
@@ -106,8 +111,21 @@ class QuickBallGestureDetectorTest {
                 nowMs = { scheduler.nowMs },
                 listenerProvider = { listener },
                 isGestureEnabled = { enabled },
+                hasDoubleTap = { hasDoubleTap },
+                hasTripleTap = { hasTripleTap },
             )
         return Triple(state, scheduler, events)
+    }
+
+    @Test
+    fun singleTapFiresImmediatelyWhenMultiTapDisabled() {
+        val (state, scheduler, events) = createHarness(enabled = true, hasMultiTapGestures = false)
+
+        state.onTouchEvent(MotionEvent.ACTION_DOWN, 100f, 100f)
+        scheduler.advanceBy(40L)
+        state.onTouchEvent(MotionEvent.ACTION_UP, 100f, 100f)
+
+        assertEquals(listOf("down", "single"), events)
     }
 
     @Test
@@ -191,5 +209,34 @@ class QuickBallGestureDetectorTest {
         scheduler.advanceBy(220L)
 
         assertEquals(listOf("down", "down", "single"), events)
+    }
+
+    @Test
+    fun doubleTapFiresImmediatelyWhenOnlyDoubleTapConfigured() {
+        val (state, scheduler, events) = createHarness(enabled = true, hasDoubleTap = true, hasTripleTap = false)
+
+        state.onTouchEvent(MotionEvent.ACTION_DOWN, 100f, 100f)
+        scheduler.advanceBy(30L)
+        state.onTouchEvent(MotionEvent.ACTION_UP, 100f, 100f)
+        scheduler.advanceBy(50L)
+
+        state.onTouchEvent(MotionEvent.ACTION_DOWN, 100f, 100f)
+        scheduler.advanceBy(30L)
+        state.onTouchEvent(MotionEvent.ACTION_UP, 100f, 100f)
+
+        // Immediately dispatched without waiting another 220ms for triple tap
+        assertEquals(listOf("down", "down", "double"), events)
+    }
+
+    @Test
+    fun dragBeyondSlopWhenGesturesDisabledDoesNotTriggerSingleTap() {
+        val (state, scheduler, events) = createHarness(enabled = false)
+
+        state.onTouchEvent(MotionEvent.ACTION_DOWN, 100f, 100f)
+        scheduler.advanceBy(20L)
+        state.onTouchEvent(MotionEvent.ACTION_MOVE, 130f, 100f) // 30px > 16px slop
+        state.onTouchEvent(MotionEvent.ACTION_UP, 130f, 100f)
+
+        assertEquals(listOf("down", "cancel"), events)
     }
 }

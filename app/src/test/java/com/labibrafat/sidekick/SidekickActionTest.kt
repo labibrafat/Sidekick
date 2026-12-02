@@ -50,4 +50,62 @@ class SidekickActionTest {
         val fallback = ActionGsonAdapter.fromJson("invalid json string {}")
         assertNull(fallback)
     }
+
+    @Test
+    fun testAllActionSubtypesRoundTrip() {
+        val allActions = listOf(
+            Action.HapticVibration,
+            Action.Back,
+            Action.Home,
+            Action.RecentApps,
+            Action.OpenNotifications,
+            Action.OpenQuickSettings,
+            Action.PowerDialog,
+            Action.LockScreen,
+            Action.TakeScreenshot,
+            Action.ToggleFlashlight,
+            Action.TurnOnFlashlight,
+            Action.TurnOffFlashlight,
+            Action.OpenCamera,
+            Action.OpenVideoCamera,
+            Action.AIAssistant,
+            Action.SplitScreen,
+            Action.ToggleMute,
+            Action.ToggleDoNotDisturb,
+            Action.ToggleVibrate,
+            Action.ToggleMediaVolume,
+            Action.CycleSoundModes,
+            Action.MediaPlayPause,
+            Action.MediaNext,
+            Action.MediaPrevious,
+            Action.TurnOnAutoBrightness,
+            Action.TurnOffAutoBrightness,
+            Action.ToggleAutoBrightness,
+            Action.OpenApp("org.example.sidekick.test"),
+            Action.OpenApp(""),
+        )
+
+        for (action in allActions) {
+            val encoded = ActionGsonAdapter.toJson(action)
+            val decoded = ActionGsonAdapter.fromJson(encoded)
+            assertEquals("Failed round-trip for $action ($encoded)", action, decoded)
+        }
+
+        val encodedList = ActionGsonAdapter.listToJson(allActions)
+        val decodedList = ActionGsonAdapter.listFromJson(encodedList)
+        assertEquals(allActions, decodedList)
+    }
+
+    @Test
+    fun testMalformedPayloadsDoNotThrow() {
+        assertNull(ActionGsonAdapter.fromJson("""{"type":"NonExistentAction"}"""))
+        assertNull(ActionGsonAdapter.fromJson("""{"type":123}"""))
+        assertNull(ActionGsonAdapter.fromJson("""{"packageName":"com.foo"}"""))
+        assertNull(ActionGsonAdapter.fromJson("[]"))
+        assertEquals(
+            Action.OpenApp(""),
+            ActionGsonAdapter.fromJson("""{"type":"OpenApp","packageName":999}"""),
+        )
+        assertEquals(emptyList<Action>(), ActionGsonAdapter.listFromJson("""{"not":"an array"}"""))
+    }
 }

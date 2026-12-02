@@ -40,4 +40,44 @@ class FanLayoutTest {
         assertEquals(count, layout.offsets.size)
         assertTrue(layout.arcRadius > 0f)
     }
+
+    @Test
+    fun testFanLayoutZeroAndSingleItemAreFinite() {
+        val emptyLayout = FanLayout.compute(
+            count = 0,
+            buttonSize = 48f,
+            radius = 90f,
+            halfFab = 24f,
+            density = 1f,
+        )
+        assertTrue(emptyLayout.offsets.isEmpty())
+        assertTrue(emptyLayout.arcRadius.isFinite() && emptyLayout.arcRadius > 0f)
+
+        val singleLayout = FanLayout.compute(
+            count = 1,
+            buttonSize = 48f,
+            radius = 90f,
+            halfFab = 24f,
+            density = 1f,
+        )
+        assertEquals(1, singleLayout.offsets.size)
+        val (x, y) = singleLayout.offsets.first()
+        assertTrue(x.isFinite() && y.isFinite())
+        assertTrue(singleLayout.arcRadius.isFinite() && singleLayout.arcRadius > 0f)
+    }
+
+    @Test
+    fun testFanLayoutCompactMaxHalfSpanCapsRadius() {
+        val layout = FanLayout.compute(
+            count = 7,
+            buttonSize = 48f,
+            radius = 130f,
+            halfFab = 24f,
+            density = 1f,
+            maxHalfSpan = 100f,
+        )
+
+        val maxAbsY = layout.offsets.maxOf { kotlin.math.abs(it.second) }
+        assertTrue("Expected compact radius <= 105f, got $maxAbsY", maxAbsY <= 105f)
+    }
 }

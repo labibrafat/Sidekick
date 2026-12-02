@@ -1,47 +1,39 @@
-/*
- * Copyright (c) 2026 sameerasw.com
- * License: MIT License
- *
- * Feature Module: Quick Ball Radial Menus
- * File: FloatPanelView.kt
- * Description: Full-screen overlay displaying the radial shortcut items and connectors fanning out from the ball.
- */
+// Copyright (c) 2026 sameerasw.com - MIT License
 
 package com.labibrafat.sidekick.ui.features.system.quickball
 
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.res.ColorStateList
-import android.content.res.Configuration
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
+import android.graphics.Outline
+import android.graphics.Path
 import android.graphics.Rect
-import android.graphics.drawable.AdaptiveIconDrawable
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
-import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import com.labibrafat.sidekick.data.repository.SettingsRepository
 import com.labibrafat.sidekick.domain.diy.Action
-import com.labibrafat.sidekick.utils.IslandHaptics
-import kotlin.math.abs
 import com.labibrafat.sidekick.utils.AppIconUtil
-import com.labibrafat.sidekick.utils.HapticUtil
+import com.labibrafat.sidekick.utils.QuickBallHaptics
+import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 @SuppressLint("ViewConstructor")
 class FloatPanelView(
@@ -117,6 +109,17 @@ class FloatPanelView(
     private var hasDismissed = false
     var isFlickMode: Boolean = false
     private var currentHoveredIndex: Int = -1
+    private var connectorAnimator: ValueAnimator? = null
+
+    private fun startConnectorRedrawPulse(durationMs: Long) {
+        connectorAnimator?.cancel()
+        connectorAnimator =
+            ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = durationMs.coerceAtLeast(1L)
+                addUpdateListener { invalidate() }
+                start()
+            }
+    }
 
     private val holdHandler = Handler(Looper.getMainLooper())
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
@@ -140,11 +143,12 @@ class FloatPanelView(
                 dragStartRawY = latestRawY
                 clearHover()
                 if (settings.isQuickBallHaptic()) {
-                    IslandHaptics.thresholdReached(context)
+                    QuickBallHaptics.thresholdReached(context)
                 }
                 itemViews.forEachIndexed { index, itemView ->
                     val (offsetX, offsetY) = itemOffsets[index]
                     itemView.animate()
+                        .setStartDelay(0L)
                         .translationX(-offsetX)
                         .translationY(-offsetY)
                         .scaleX(0f)
@@ -152,9 +156,10 @@ class FloatPanelView(
                         .alpha(0f)
                         .setDuration(130L)
                         .setInterpolator(DECELERATE)
-                        .setUpdateListener { invalidate() }
+                        .setUpdateListener(null)
                         .start()
                 }
+                startConnectorRedrawPulse(130L)
                 onCenterHoldMoveStart()
             }
         }
@@ -224,7 +229,6 @@ class FloatPanelView(
                         isCenterHoldPending = false
                         holdHandler.removeCallbacks(centerHoldRunnable)
                     } else {
-                        // Track latest raw position for smooth drag start without moving the slop anchor.
                         latestRawX = event.rawX
                         latestRawY = event.rawY
                     }
@@ -279,20 +283,20 @@ class FloatPanelView(
         val dy = touchY - fabCenterY
         val distFromCenter = hypot(dx, dy)
 
-        // Center deadzone: floating ball area
-        if (distFromCenter < halfFab * 0.95f) {
+        if (distFromCenter < halfFab * 1.02f) {
             return -1
         }
 
-        // 1. Direct proximity to any button
+        // 1. Direct proximity using live animated item center so fast taps during expand land cleanly.
         var closestIndex = -1
         var closestDist = Float.MAX_VALUE
-        val hitRadius = buttonSize * 1.25f
+        val hitRadius = buttonSize * 1.15f
 
         for (i in itemOffsets.indices) {
             val (offsetX, offsetY) = itemOffsets[i]
-            val cx = fabCenterX + offsetX
-            val cy = fabCenterY + offsetY
+            val itemView = itemViews.getOrNull(i)
+            val cx = fabCenterX + offsetX + (itemView?.translationX ?: 0f)
+            val cy = fabCenterY + offsetY + (itemView?.translationY ?: 0f)
             val dist = hypot(touchX - cx, touchY - cy)
             if (dist <= hitRadius && dist < closestDist) {
                 closestDist = dist
@@ -304,28 +308,32 @@ class FloatPanelView(
             return closestIndex
         }
 
-        // 2. Sector / Angular matching: ONLY during active flick gestures and within radial envelope
-        if (isFlickMode && distFromCenter >= radius * 0.45f && distFromCenter <= radius * 1.65f && itemOffsets.isNotEmpty()) {
-            val touchAngle = Math.toDegrees(kotlin.math.atan2(dy.toDouble(), dx.toDouble())).toFloat()
-            var bestSectorIndex = -1
-            var minAngleDiff = Float.MAX_VALUE
+        // 2. Angular sector matching during active flick gestures across both inner and outer rings.
+        if (isFlickMode && itemOffsets.isNotEmpty()) {
+            val minOffsetDist = (itemOffsets.minOf { hypot(it.first, it.second) } - buttonSize * 0.55f)
+                .coerceAtLeast(halfFab * 1.05f)
+            val maxOffsetDist = itemOffsets.maxOf { hypot(it.first, it.second) } + buttonSize * 0.75f
+            if (distFromCenter >= minOffsetDist && distFromCenter <= maxOffsetDist) {
+                val touchAngle = Math.toDegrees(kotlin.math.atan2(dy.toDouble(), dx.toDouble())).toFloat()
+                var bestSectorIndex = -1
+                var minAngleDiff = Float.MAX_VALUE
 
-            for (i in itemOffsets.indices) {
-                val (offsetX, offsetY) = itemOffsets[i]
-                val itemAngle = Math.toDegrees(kotlin.math.atan2(offsetY.toDouble(), offsetX.toDouble())).toFloat()
-                var angleDiff = abs(touchAngle - itemAngle)
-                if (angleDiff > 180f) {
-                    angleDiff = 360f - angleDiff
+                for (i in itemOffsets.indices) {
+                    val (offsetX, offsetY) = itemOffsets[i]
+                    val itemAngle = Math.toDegrees(kotlin.math.atan2(offsetY.toDouble(), offsetX.toDouble())).toFloat()
+                    var angleDiff = abs(touchAngle - itemAngle)
+                    if (angleDiff > 180f) {
+                        angleDiff = 360f - angleDiff
+                    }
+                    if (angleDiff < minAngleDiff) {
+                        minAngleDiff = angleDiff
+                        bestSectorIndex = i
+                    }
                 }
 
-                if (angleDiff < minAngleDiff) {
-                    minAngleDiff = angleDiff
-                    bestSectorIndex = i
+                if (minAngleDiff <= 35f) {
+                    return bestSectorIndex
                 }
-            }
-
-            if (minAngleDiff <= 35f) {
-                return bestSectorIndex
             }
         }
 
@@ -337,6 +345,10 @@ class FloatPanelView(
         if (newHovered != currentHoveredIndex) {
             if (currentHoveredIndex in itemViews.indices) {
                 itemViews[currentHoveredIndex].animate()
+                    .setStartDelay(0L)
+                    .translationX(0f)
+                    .translationY(0f)
+                    .alpha(1f)
                     .scaleX(1.0f)
                     .scaleY(1.0f)
                     .setDuration(140L)
@@ -345,13 +357,17 @@ class FloatPanelView(
             }
             if (newHovered in itemViews.indices) {
                 itemViews[newHovered].animate()
+                    .setStartDelay(0L)
+                    .translationX(0f)
+                    .translationY(0f)
+                    .alpha(1f)
                     .scaleX(1.24f)
                     .scaleY(1.24f)
                     .setDuration(170L)
                     .setInterpolator(HOVER_OVERSHOOT)
                     .start()
                 if (settings.isQuickBallHaptic()) {
-                    IslandHaptics.dragStep(context)
+                    QuickBallHaptics.dragStep(context)
                 }
             }
             currentHoveredIndex = newHovered
@@ -362,6 +378,7 @@ class FloatPanelView(
     fun clearHover() {
         if (currentHoveredIndex in itemViews.indices) {
             itemViews[currentHoveredIndex].animate()
+                .setStartDelay(0L)
                 .scaleX(1.0f)
                 .scaleY(1.0f)
                 .setDuration(140L)
@@ -382,52 +399,46 @@ class FloatPanelView(
     }
 
     private fun createChildViews() {
-        val buttonBg = colors.surfaceColor
-        val iconColor = colors.contentColor
-        val borderColor = colors.borderColor
-        val isBorderEnabled = settings.isQuickBallBorderEnabled()
-        val borderWidthPx = if (isBorderEnabled) (settings.getQuickBallBorderWidth() * density).roundToInt() else 0
+        val iconColor =
+            when (QuickBallShortcutStyle.fromName(settings.getQuickBallShortcutStyle())) {
+                QuickBallShortcutStyle.SOLID_ACCENT -> QuickBallTheme.contrastingOnColor(colors.accentColor)
+                QuickBallShortcutStyle.FLOATING_ICON -> colors.accentColor
+                else -> colors.contentColor
+            }
+        val borderWidthPx = if (settings.isQuickBallBorderEnabled()) settings.getQuickBallBorderWidth() * density else 0f
 
         val shortcutStyle = QuickBallShortcutStyle.fromName(settings.getQuickBallShortcutStyle())
         val iconPack = QuickBallIconPack.fromName(settings.getQuickBallIconPack())
+        val shapeKind = shapeKindForShortcutStyle(shortcutStyle)
+        val shouldClipToOutline = shapeKind == OverlayShapeKind.CIRCLE || shapeKind == OverlayShapeKind.SQUIRCLE
 
         actions.forEachIndexed { index, action ->
-            val isApp = action is Action.OpenApp && action.packageName.isNotBlank()
+            val appAction = action as? Action.OpenApp
+            val isApp = appAction != null && appAction.packageName.isNotBlank()
+            val isAppFullBleed =
+                isApp && (shortcutStyle == QuickBallShortcutStyle.FULL_BLEED || shortcutStyle == QuickBallShortcutStyle.SQUIRCLE_TILES)
             val itemView =
-                FrameLayout(context).apply {
-                    elevation = 4f * density
+                createItemContainer(shortcutStyle, borderWidthPx).apply {
+                    elevation = if (shortcutStyle == QuickBallShortcutStyle.FLOATING_ICON) 0f else 4f * density
                     outlineProvider = ViewOutlineProvider.BACKGROUND
-                    clipToOutline = true
+                    clipToOutline = shouldClipToOutline
 
-                    val itemBg = if (isApp && shortcutStyle == QuickBallShortcutStyle.FULL_BLEED) {
-                        GradientDrawable().apply {
-                            shape = GradientDrawable.OVAL
-                            setColor(Color.TRANSPARENT)
-                        }
-                    } else {
-                        GradientDrawable().apply {
-                            shape = GradientDrawable.OVAL
-                            setColor(buttonBg)
-                            if (borderWidthPx > 0) {
-                                setStroke(borderWidthPx, borderColor)
-                            }
-                        }
-                    }
-                    background = itemBg
+                    background = ShortcutBadgeDrawable(
+                        style = shortcutStyle,
+                        colors = colors,
+                        borderWidthPx = borderWidthPx,
+                        density = density,
+                        isAppFullBleed = isAppFullBleed,
+                    )
 
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                        foreground =
-                            RippleDrawable(
-                                ColorStateList.valueOf(Color.argb(50, 255, 255, 255)),
-                                null,
-                                itemBg,
-                            )
+                        foreground = createOverlayRippleForeground(shapeKind)
                     }
 
                     val imageView =
                         ImageView(context).apply {
-                            if (isApp) {
-                                val pkg = (action as Action.OpenApp).packageName
+                            if (appAction != null && appAction.packageName.isNotBlank()) {
+                                val pkg = appAction.packageName
                                 try {
                                     if (shortcutStyle == QuickBallShortcutStyle.MONOCHROME) {
                                         val monoBmp = AppIconUtil.monochromeAppIcon(context, pkg)
@@ -435,21 +446,31 @@ class FloatPanelView(
                                             setImageBitmap(monoBmp)
                                             setColorFilter(iconColor)
                                         } else {
-                                            val rawIcon = context.packageManager.getApplicationIcon(pkg)
-                                            val monoDrawable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                                (rawIcon as? AdaptiveIconDrawable)?.monochrome?.mutate()
-                                            } else null
-                                            if (monoDrawable != null) {
-                                                monoDrawable.setTint(iconColor)
-                                                setImageDrawable(monoDrawable)
-                                            } else {
-                                                setImageDrawable(rawIcon)
-                                                val matrix = ColorMatrix().apply { setSaturation(0f) }
-                                                colorFilter = ColorMatrixColorFilter(matrix)
+                                            setImageDrawable(context.packageManager.getApplicationIcon(pkg))
+                                            val matrix = ColorMatrix().apply { setSaturation(0f) }
+                                            colorFilter = ColorMatrixColorFilter(matrix)
+                                            outlineProvider = object : ViewOutlineProvider() {
+                                                override fun getOutline(view: View, outline: Outline) {
+                                                    outline.setOval(0, 0, view.width, view.height)
+                                                }
                                             }
+                                            clipToOutline = true
                                         }
                                     } else {
                                         setImageDrawable(context.packageManager.getApplicationIcon(pkg))
+                                        if (isAppFullBleed) {
+                                            outlineProvider = object : ViewOutlineProvider() {
+                                                override fun getOutline(view: View, outline: Outline) {
+                                                    if (shortcutStyle == QuickBallShortcutStyle.SQUIRCLE_TILES) {
+                                                        val rad = min(view.width, view.height) * 0.28f
+                                                        outline.setRoundRect(0, 0, view.width, view.height, rad)
+                                                    } else {
+                                                        outline.setOval(0, 0, view.width, view.height)
+                                                    }
+                                                }
+                                            }
+                                            clipToOutline = true
+                                        }
                                     }
                                 } catch (_: Exception) {
                                     val iconRes = QuickBallIconResolver.resolveIcon(action, iconPack)
@@ -463,27 +484,27 @@ class FloatPanelView(
                             }
                         }
 
-                    val imageParams = if (isApp && shortcutStyle == QuickBallShortcutStyle.FULL_BLEED) {
+                    val imageParams = if (isAppFullBleed) {
                         FrameLayout.LayoutParams(
                             FrameLayout.LayoutParams.MATCH_PARENT,
                             FrameLayout.LayoutParams.MATCH_PARENT,
                             Gravity.CENTER,
                         ).apply {
-                            val pad = (2 * density).roundToInt()
+                            val pad = ((if (shortcutStyle == QuickBallShortcutStyle.SQUIRCLE_TILES) 4f else 2f) * density).roundToInt()
                             setMargins(pad, pad, pad, pad)
                         }
                     } else {
-                        FrameLayout.LayoutParams(iconSize, iconSize, Gravity.CENTER)
+                        val effectiveIconPx =
+                            when (shortcutStyle) {
+                                QuickBallShortcutStyle.FLOATING_ICON -> (iconSize * 1.15f).roundToInt()
+                                QuickBallShortcutStyle.DIAMOND_TILES ->
+                                    min((iconSize * 0.88f).roundToInt(), (buttonSize * 0.56f).roundToInt())
+                                else -> iconSize
+                            }
+                        FrameLayout.LayoutParams(effectiveIconPx, effectiveIconPx, Gravity.CENTER)
                     }
 
                     addView(imageView, imageParams)
-
-                    setOnClickListener {
-                        if (!isCollapsing) {
-                            clearHover()
-                            onActionClicked(action)
-                        }
-                    }
                 }
 
             val (offsetX, offsetY) = itemOffsets[index]
@@ -495,6 +516,41 @@ class FloatPanelView(
 
             addView(itemView, LayoutParams(buttonSize, buttonSize))
             itemViews.add(itemView)
+        }
+    }
+
+    private fun createItemContainer(
+        shortcutStyle: QuickBallShortcutStyle,
+        borderWidthPx: Float,
+    ): FrameLayout {
+        if (shortcutStyle != QuickBallShortcutStyle.DIAMOND_TILES) {
+            return FrameLayout(context)
+        }
+        return object : FrameLayout(context) {
+            private val clipPath = Path()
+
+            override fun dispatchDraw(canvas: Canvas) {
+                val minDim = min(width, height).toFloat()
+                if (minDim > 0f) {
+                    val strokeW = maxOf(borderWidthPx, 1.4f * density)
+                    val polyR = (minDim / 2f * 0.96f - strokeW / 2f).coerceAtLeast(1f)
+                    buildRoundedPolygonPath(
+                        clipPath,
+                        width / 2f,
+                        height / 2f,
+                        polyR,
+                        sides = 4,
+                        startAngleDeg = -90f,
+                        cornerRadiusRatio = 0.22f,
+                    )
+                    val save = canvas.save()
+                    canvas.clipPath(clipPath)
+                    super.dispatchDraw(canvas)
+                    canvas.restoreToCount(save)
+                } else {
+                    super.dispatchDraw(canvas)
+                }
+            }
         }
     }
 
@@ -547,16 +603,101 @@ class FloatPanelView(
         when (connectors.style) {
             MenuConnectorStyle.NONE -> Unit
             MenuConnectorStyle.ARC -> drawArcConnectors(canvas)
+            MenuConnectorStyle.ORBIT_RINGS -> drawOrbitConnectors(canvas)
+            MenuConnectorStyle.WEB_CONSTELLATION -> {
+                drawRadialConnectors(canvas)
+                drawConstellationChords(canvas)
+            }
             else -> drawRadialConnectors(canvas)
         }
         super.dispatchDraw(canvas)
+    }
+
+    private fun drawOrbitConnectors(canvas: Canvas) {
+        val (innerR, outerR) = FanLayout.orbitRadii(
+            offsets = itemOffsets,
+            unit = 1f,
+            connectorStart = connectorStart,
+            halfButton = buttonSize / 2f,
+            pxPerDp = density,
+        ) ?: run {
+            drawRadialConnectors(canvas)
+            return
+        }
+        val centerX = fabCenterX.toFloat()
+        val centerY = fabCenterY.toFloat()
+
+        connectors.drawOrbitRings(
+            canvas = canvas,
+            centerX = centerX,
+            centerY = centerY,
+            innerRadius = innerR,
+            outerRadius = outerR,
+            startAngleRad = ringStart,
+            sweepAngleRad = ringSweep,
+            opacity = groupOpacity(),
+        )
+
+        itemViews.forEachIndexed { index, itemView ->
+            val (offsetX, offsetY) = itemOffsets[index]
+            val deltaX = offsetX + itemView.translationX
+            val deltaY = offsetY + itemView.translationY
+            val distance = hypot(deltaX, deltaY)
+            if (distance <= outerR) return@forEachIndexed
+            val ux = deltaX / distance
+            val uy = deltaY / distance
+
+            if (innerR > connectorStart + 1f) {
+                connectors.drawConnector(
+                    canvas = canvas,
+                    centerX = centerX,
+                    centerY = centerY,
+                    directionX = ux,
+                    directionY = uy,
+                    start = connectorStart,
+                    end = innerR,
+                    opacity = itemView.alpha,
+                )
+            }
+            connectors.drawConnector(
+                canvas = canvas,
+                centerX = centerX,
+                centerY = centerY,
+                directionX = ux,
+                directionY = uy,
+                start = outerR,
+                end = distance - buttonSize / 2f * itemView.scaleX,
+                opacity = itemView.alpha,
+            )
+        }
+    }
+
+    private fun drawConstellationChords(canvas: Canvas) {
+        if (itemViews.size < 2) return
+        val halfBtn = buttonSize / 2f
+        for (i in 0 until itemViews.size - 1) {
+            val v1 = itemViews[i]
+            val v2 = itemViews[i + 1]
+            val (ox1, oy1) = itemOffsets[i]
+            val (ox2, oy2) = itemOffsets[i + 1]
+            connectors.drawTrimmedConstellationEdge(
+                canvas = canvas,
+                cx1 = fabCenterX + ox1 + v1.translationX,
+                cy1 = fabCenterY + oy1 + v1.translationY,
+                cx2 = fabCenterX + ox2 + v2.translationX,
+                cy2 = fabCenterY + oy2 + v2.translationY,
+                trim1 = halfBtn * v1.scaleX,
+                trim2 = halfBtn * v2.scaleX,
+                opacity = minOf(v1.alpha, v2.alpha),
+            )
+        }
     }
 
     private fun drawRadialConnectors(canvas: Canvas) {
         val centerX = fabCenterX.toFloat()
         val centerY = fabCenterY.toFloat()
 
-        if (connectors.hasRing) {
+        if (connectors.hasRing && itemViews.size >= 2) {
             connectors.drawRing(
                 canvas,
                 centerX,
@@ -590,35 +731,52 @@ class FloatPanelView(
     }
 
     private fun drawArcConnectors(canvas: Canvas) {
+        if (itemOffsets.size <= 1 || arcEdgeAngle <= 0f) {
+            drawRadialConnectors(canvas)
+            return
+        }
         val centerX = fabCenterX.toFloat()
-        val centerY = fabCenterY + fanShiftY
+        val centerY = fabCenterY.toFloat()
 
-        val startAngle = if (isOnRight) 180f - arcEdgeAngle else 270f
+        val midAngle = FanLayout.middleAngle(itemOffsets)
+        val opacity = groupOpacity()
+        if (arcRadius > connectorStart + 1f) {
+            connectors.drawConnector(
+                canvas = canvas,
+                centerX = centerX,
+                centerY = centerY,
+                directionX = cos(midAngle).toFloat(),
+                directionY = sin(midAngle).toFloat(),
+                start = connectorStart,
+                end = arcRadius,
+                opacity = opacity,
+            )
+        }
+
+        val startDeg = Math.toDegrees(midAngle).toFloat() - arcEdgeAngle
         connectors.drawRing(
             canvas,
             centerX,
             centerY,
             arcRadius,
-            Math.toRadians(startAngle.toDouble()),
-            Math.toRadians(90.0 + arcEdgeAngle),
-            groupOpacity(),
+            Math.toRadians(startDeg.toDouble()),
+            Math.toRadians(2.0 * arcEdgeAngle),
+            opacity,
         )
 
         itemViews.forEachIndexed { index, itemView ->
             val (offsetX, offsetY) = itemOffsets[index]
-            val restX = offsetX
-            val restY = offsetY - fanShiftY
-            val restDistance = hypot(restX, restY)
-            if (restDistance <= 0f) return@forEachIndexed
-
-            val distance = hypot(restX + itemView.translationX, restY + itemView.translationY)
+            val restX = offsetX + itemView.translationX
+            val restY = offsetY + itemView.translationY
+            val distance = hypot(restX, restY)
+            if (distance <= arcRadius) return@forEachIndexed
 
             connectors.drawConnector(
                 canvas = canvas,
                 centerX = centerX,
                 centerY = centerY,
-                directionX = restX / restDistance,
-                directionY = restY / restDistance,
+                directionX = restX / distance,
+                directionY = restY / distance,
                 start = arcRadius,
                 end = distance - buttonSize / 2f * itemView.scaleX,
                 opacity = itemView.alpha,
@@ -651,16 +809,21 @@ class FloatPanelView(
                 .setDuration(duration)
                 .setStartDelay((lastIndex - index) * stagger)
                 .setInterpolator(interpolator)
-                .setUpdateListener { invalidate() }
+                .setUpdateListener(null)
                 .start()
         }
+        startConnectorRedrawPulse(duration + maxOf(0, lastIndex) * stagger + 32L)
     }
 
     fun animateCollapse() {
         if (isCollapsing) return
         isCollapsing = true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            systemGestureExclusionRects = emptyList()
+        }
 
         if (itemViews.isEmpty()) {
+            connectorAnimator?.cancel()
             if (!hasDismissed) {
                 hasDismissed = true
                 onDismissFinished()
@@ -673,18 +836,19 @@ class FloatPanelView(
             val (offsetX, offsetY) = itemOffsets[index]
             val animator =
                 itemView.animate()
+                    .setStartDelay((lastIndex - index) * STAGGER_DELAY)
                     .translationX(-offsetX)
                     .translationY(-offsetY)
                     .scaleX(0f)
                     .scaleY(0f)
                     .alpha(0f)
                     .setDuration(ANIMATION_DURATION)
-                    .setStartDelay((lastIndex - index) * STAGGER_DELAY)
                     .setInterpolator(DECELERATE)
-                    .setUpdateListener { invalidate() }
+                    .setUpdateListener(null)
 
             if (index == 0) {
                 animator.withEndAction {
+                    connectorAnimator?.cancel()
                     if (!hasDismissed) {
                         hasDismissed = true
                         onDismissFinished()
@@ -693,6 +857,7 @@ class FloatPanelView(
             }
             animator.start()
         }
+        startConnectorRedrawPulse(ANIMATION_DURATION + maxOf(0, lastIndex) * STAGGER_DELAY + 32L)
     }
 
     override fun onMeasure(
@@ -723,8 +888,11 @@ class FloatPanelView(
 
     fun updateGestureExclusion() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val exclusionTop = (fabCenterY - 100 * density).roundToInt().coerceAtLeast(0)
-            val exclusionBottom = (fabCenterY + 100 * density).roundToInt().coerceAtMost(height)
+            val minBtnY = itemOffsets.minOfOrNull { fabCenterY + it.second } ?: fabCenterY.toFloat()
+            val maxBtnY = itemOffsets.maxOfOrNull { fabCenterY + it.second } ?: fabCenterY.toFloat()
+            val midY = (minBtnY + maxBtnY) / 2f
+            val exclusionTop = minOf(minBtnY - buttonSize, midY - 100f * density).roundToInt().coerceAtLeast(0)
+            val exclusionBottom = maxOf(maxBtnY + buttonSize, midY + 100f * density).roundToInt().coerceAtMost(height)
             val edgeWidth = (64f * density).roundToInt()
             val exclusionLeft = if (isOnRight) (width - edgeWidth).coerceAtLeast(0) else 0
             val exclusionRight = if (isOnRight) width else edgeWidth
@@ -736,6 +904,8 @@ class FloatPanelView(
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
+        connectorAnimator?.cancel()
+        connectorAnimator = null
         holdHandler.removeCallbacks(centerHoldRunnable)
         isCenterHoldPending = false
         isCenterHoldActive = false

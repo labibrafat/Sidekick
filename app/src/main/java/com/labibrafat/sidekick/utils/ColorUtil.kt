@@ -1,17 +1,9 @@
-/*
- * Copyright (c) 2026 sameerasw.com
- * License: MIT License
- *
- * Feature Module: UI Utilities
- * File: ColorUtil.kt
- * Description: Generates pastel background and vibrant icon tint pairs.
- */
+// Copyright (c) 2026 sameerasw.com - MIT License
 
 package com.labibrafat.sidekick.utils
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import kotlin.math.abs
 
 object ColorUtil {
     private val pastelColors =
@@ -36,32 +28,19 @@ object ColorUtil {
         )
 
     fun getPastelColorFor(key: Any): Color {
-        val hash = abs(key.hashCode())
+        val hash = key.hashCode() and 0x7fffffff
         val index = hash % pastelColors.size
         return pastelColors[index]
     }
 
-    /**
-     * Takes a pastel color and returns a richer, darker, highly saturated
-     * version suitable for text, icons, and filter chips in all themes.
-     */
     fun toRichColor(color: Color): Color {
         val hsv = FloatArray(3)
         android.graphics.Color.colorToHSV(color.toArgb(), hsv)
-
-        // Boost saturation for vividness
         hsv[1] = (hsv[1] * 2.5f).coerceIn(0.6f, 1f)
-
-        // Darken tone for contrast
         hsv[2] = (hsv[2] * 0.65f).coerceIn(0.2f, 0.75f)
-
         return Color(android.graphics.Color.HSVToColor(hsv))
     }
 
-    /**
-     * Takes a key and returns a more saturated,
-     * vibrant version suitable for icons/text.
-     */
     fun getVibrantColorFor(key: Any): Color {
         val baseColor = getPastelColorFor(key)
         return toRichColor(baseColor)

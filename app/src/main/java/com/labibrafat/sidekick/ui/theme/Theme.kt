@@ -1,11 +1,4 @@
-/*
- * Copyright (c) 2026 sameerasw.com
- * License: MIT License
- *
- * Feature Module: UI Theme
- * File: Theme.kt
- * Description: Material 3 Expressive theme with dynamic color and custom typography.
- */
+// Copyright (c) 2026 sameerasw.com - MIT License
 
 package com.labibrafat.sidekick.ui.theme
 

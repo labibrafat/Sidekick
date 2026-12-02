@@ -5,14 +5,14 @@ Thanks for your interest in contributing to **Sidekick**!
 ## Core Principles
 
 1. **100% Offline Privacy**: Never introduce `INTERNET`, `ACCESS_NETWORK_STATE`, telemetry, analytics, or silent update downloaders (`REQUEST_INSTALL_PACKAGES`).
-2. **Material 3 Craftsmanship**: New controls should reuse existing components (`FeatureCard`, `RoundedCardContainer`, `SegmentedPicker`, `IconToggleItem`, `EssentialsBottomSheet`) and respect Light, Dark, Wallpaper Accent, and Pitch Black AMOLED (`#000000`) modes.
+2. **Material 3 Craftsmanship**: New controls should reuse existing components (`FeatureCard`, `RoundedCardContainer`, `SegmentedPicker`, `IconToggleItem`, `SidekickBottomSheet`) and respect Light, Dark, Wallpaper Accent, and Pitch Black AMOLED (`#000000`) modes.
 3. **Resilient Accessibility**: Overlay views and edge triggers live inside an `AccessibilityService` (`SidekickService`). Always guard WindowManager operations cleanly against rapid configuration changes, process restarts, and system-UI transitions.
 
 ## Local Development Setup
 
 ### Prerequisites
 - **JDK 21**
-- **Android SDK** with Platform API 37 (build/compile) and minimum runtime target Android 8.0+ (API 26+)
+- **Android SDK** with Platform API 37 (`compileSdk = 37`, `compileSdkMinor = 1`) and minimum runtime target Android 8.0+ (API 26+)
 
 ### Build & Test Commands
 

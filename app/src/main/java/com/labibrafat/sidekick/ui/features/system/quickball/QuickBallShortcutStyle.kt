@@ -1,11 +1,4 @@
-/*
- * Copyright (c) 2026 sameerasw.com
- * License: MIT License
- *
- * Feature Module: Quick Ball Radial Menus
- * File: QuickBallShortcutStyle.kt
- * Description: Presentation styles for application icons and action buttons.
- */
+// Copyright (c) 2026 sameerasw.com - MIT License
 
 package com.labibrafat.sidekick.ui.features.system.quickball
 
@@ -17,7 +10,12 @@ import com.labibrafat.sidekick.R
 enum class QuickBallShortcutStyle(@field:StringRes val titleRes: Int) {
     FULL_BLEED(R.string.quick_ball_shortcut_style_full_bleed),
     CONTAINER_FRAME(R.string.quick_ball_shortcut_style_container),
-    MONOCHROME(R.string.quick_ball_shortcut_style_monochrome);
+    MONOCHROME(R.string.quick_ball_shortcut_style_monochrome),
+    SQUIRCLE_TILES(R.string.quick_ball_shortcut_style_squircle),
+    GLASS_RING(R.string.quick_ball_shortcut_style_glass_ring),
+    SOLID_ACCENT(R.string.quick_ball_shortcut_style_solid_accent),
+    FLOATING_ICON(R.string.quick_ball_shortcut_style_floating),
+    DIAMOND_TILES(R.string.quick_ball_shortcut_style_diamond);
 
     companion object {
         fun fromName(name: String?): QuickBallShortcutStyle {

@@ -1,11 +1,4 @@
-/*
- * Copyright (c) 2026 sameerasw.com
- * License: MIT License
- *
- * Feature Module: Domain Layer Models & Registries
- * File: ActionRegistry.kt
- * Description: Central registry providing categorised action lists for Quick Ball shortcuts and gestures.
- */
+// Copyright (c) 2026 sameerasw.com - MIT License
 
 package com.labibrafat.sidekick.domain.diy
 

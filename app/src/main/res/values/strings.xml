@@ -1,13 +1,13 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="app_name">Sidekick</string>
-    <string name="accessibility_service_description">Sidekick provides an edge companion dock, fluid gestures, and quick radial shortcuts across any app or screen.</string>
+    <string name="accessibility_service_description">Edge shortcut dock and radial quick ball for one-handed navigation across apps.</string>
 
     <string name="diy_action_toggle_dnd">Toggle Do Not Disturb</string>
     <string name="diy_action_open_camera">Open Camera</string>
     <string name="diy_action_open_video_camera">Open Video Camera</string>
     <string name="perm_accessibility_title">Accessibility Service</string>
-    <string name="perm_accessibility_desc_common">Required for App Lock, Screen off widget and other features to detect interactions</string>
+    <string name="perm_accessibility_desc_common">Required to display Quick Ball overlays across apps, run system navigation shortcuts, and lift Quick Ball above the keyboard</string>
     <string name="perm_action_grant">Grant Permission</string>
     <string name="perm_action_enable">Enable in Settings</string>
 
@@ -45,11 +45,18 @@
     <string name="quick_ball_connector_zigzag">Zigzag</string>
     <string name="quick_ball_connector_double">Double Line</string>
     <string name="quick_ball_connector_glow">Glow</string>
+    <string name="quick_ball_connector_chevron">Chevron Flow</string>
+    <string name="quick_ball_connector_circuit">Circuit Trace</string>
+    <string name="quick_ball_connector_web">Web Constellation</string>
+    <string name="quick_ball_connector_signal">Signal Track</string>
+    <string name="quick_ball_connector_orbit">Orbit Rings</string>
     <string name="quick_ball_appearance_section">Ball &amp; Pill Appearance</string>
     <string name="quick_ball_size_title">Ball Size</string>
     <string name="quick_ball_size_desc">Diameter of the floating action ball</string>
-    <string name="quick_ball_idle_alpha_title">Idle Opacity</string>
-    <string name="quick_ball_idle_alpha_desc">Transparency when collapsed or stashed</string>
+    <string name="quick_ball_idle_alpha_title">Ball Idle Opacity</string>
+    <string name="quick_ball_idle_alpha_desc">Opacity of the unstuck floating ball when idle</string>
+    <string name="quick_ball_pill_alpha_title">Pill Opacity</string>
+    <string name="quick_ball_pill_alpha_desc">Transparency of the docked edge pill handle</string>
     <string name="quick_ball_pill_section">Stashed Edge Pill</string>
     <string name="quick_ball_pill_height_title">Pill Height</string>
     <string name="quick_ball_pill_height_desc">Length of the curved edge handle</string>
@@ -61,7 +68,7 @@
     <string name="quick_ball_gestures_enable_title">Enable Pill Gestures</string>
     <string name="quick_ball_gestures_enable_desc">Perform instant actions by gesturing directly on the docked edge pill</string>
     <string name="quick_ball_flick_to_select_title">Flick-to-Select</string>
-    <string name="quick_ball_flick_to_select_desc">Continuous fluid drag from ball or pill to execute shortcuts in one motion</string>
+    <string name="quick_ball_flick_to_select_desc">Drag from the ball or pill and release on a shortcut in one motion</string>
     <string name="quick_ball_action_hud_title">Action Feedback HUD</string>
     <string name="quick_ball_action_hud_desc">Show a floating semi-transparent pill at top of screen on action execution</string>
     <string name="quick_ball_action_hud_duration_title">Pop-up Display Duration</string>
@@ -83,7 +90,7 @@
     <string name="quick_ball_auto_hide_apps_title">Auto-hide in Apps</string>
     <string name="quick_ball_auto_hide_apps_desc">Hide Quick Ball when selected apps are running in the foreground</string>
     <string name="quick_ball_vibration_title">Haptic Feedback</string>
-    <string name="quick_ball_vibration_desc">Tactile haptic feedback when tapping buttons and executing gestures</string>
+    <string name="quick_ball_vibration_desc">Vibrate when tapping buttons and triggering gestures</string>
 
     <string name="quick_ball_color_section">Colors &amp; Styling</string>
     <string name="quick_ball_color_mode_title">Color Theme</string>
@@ -108,21 +115,34 @@
     <string name="quick_ball_style_squircle">Expressive Squircle</string>
     <string name="quick_ball_style_neon">Neon Rim</string>
     <string name="quick_ball_style_minimal">Minimal Dot</string>
+    <string name="quick_ball_style_concentric">Target Concentric</string>
+    <string name="quick_ball_style_gloss">Gloss Orb</string>
+    <string name="quick_ball_style_diamond">Rounded Diamond</string>
+    <string name="quick_ball_style_hexagon">Hexagon Shield</string>
+    <string name="quick_ball_style_duotone_ring">Duotone Ring</string>
     <string name="quick_ball_pill_style_title">Pill Style</string>
     <string name="quick_ball_pill_style_miui">Xiaomi MIUI Arc</string>
-    <string name="quick_ball_pill_style_miui_desc">Curved inward arc stroke along the bezel</string>
+    <string name="quick_ball_pill_style_miui_desc">Curved arc line tucked along the screen edge</string>
+    <string name="quick_ball_pill_style_hyperos">HyperOS Liquid Curve</string>
+    <string name="quick_ball_pill_style_hyperos_desc">Smooth curved tab attached directly to the screen edge</string>
     <string name="quick_ball_pill_style_ios">Apple iOS Capsule</string>
-    <string name="quick_ball_pill_style_ios_desc">Soft vertical capsule handle inspired by iOS AssistiveTouch</string>
+    <string name="quick_ball_pill_style_ios_desc">Rounded capsule handle with a subtle inner highlight</string>
     <string name="quick_ball_pill_style_android">Android Gesture Bar</string>
-    <string name="quick_ball_pill_style_android_desc">Clean straight vertical bar resembling Android navigation pill</string>
+    <string name="quick_ball_pill_style_android_desc">Vertical rounded bar with an outer border halo</string>
     <string name="quick_ball_pill_style_samsung">Samsung One UI Handle</string>
-    <string name="quick_ball_pill_style_samsung_desc">Protruding edge tab with an inward chevron indicator</string>
+    <string name="quick_ball_pill_style_samsung_desc">Flared edge tab with a small chevron marker</string>
     <string name="quick_ball_pill_style_oneplus">OnePlus Smart Sidebar</string>
-    <string name="quick_ball_pill_style_oneplus_desc">Sleek rounded tab with a high-contrast center grip strip</string>
+    <string name="quick_ball_pill_style_oneplus_desc">Slanted edge tab with an illuminated center line</string>
     <string name="quick_ball_pill_style_nothing">Nothing OS Dash</string>
-    <string name="quick_ball_pill_style_nothing_desc">Distinctive segmented tech dashes inspired by Nothing Glyph</string>
-    <string name="quick_ball_pill_style_dot">Minimal Dot</string>
-    <string name="quick_ball_pill_style_dot_desc">Compact minimalist edge bead inspired by Apple Dynamic Island</string>
+    <string name="quick_ball_pill_style_nothing_desc">Segmented strip with top and bottom dots</string>
+    <string name="quick_ball_pill_style_blade">Neon Lightblade</string>
+    <string name="quick_ball_pill_style_blade_desc">Tapered gradient edge bar with an outer glow</string>
+    <string name="quick_ball_pill_style_wave">Sonic Ripple</string>
+    <string name="quick_ball_pill_style_wave_desc">Twin curved edge arcs</string>
+    <string name="quick_ball_pill_style_prism">Faceted Prism</string>
+    <string name="quick_ball_pill_style_prism_desc">Angled geometric tab along the screen edge</string>
+    <string name="quick_ball_pill_style_dot">Minimal Bead</string>
+    <string name="quick_ball_pill_style_dot_desc">Compact floating dot near the screen edge</string>
     <string name="quick_ball_delete_slot">Delete shortcut slot %1$d</string>
 
     <string name="quick_ball_stash_delay_title">Auto-Collapse Delay</string>
@@ -131,9 +151,17 @@
     <string name="quick_ball_shortcut_style_full_bleed">Full-Bleed Circular (App Icons)</string>
     <string name="quick_ball_shortcut_style_container">Framed Surface Badges</string>
     <string name="quick_ball_shortcut_style_monochrome">Monochrome Material You</string>
+    <string name="quick_ball_shortcut_style_squircle">Squircle Tiles</string>
+    <string name="quick_ball_shortcut_style_glass_ring">Glass Rings</string>
+    <string name="quick_ball_shortcut_style_solid_accent">Solid Accent</string>
+    <string name="quick_ball_shortcut_style_floating">Floating Icons</string>
+    <string name="quick_ball_shortcut_style_diamond">Diamond Tiles</string>
     <string name="quick_ball_icon_pack_title">System Icon Pack</string>
     <string name="quick_ball_icon_pack_material">Material Rounded</string>
     <string name="quick_ball_icon_pack_classic">Classic QuickBall</string>
+    <string name="quick_ball_icon_pack_filled">Bold Filled</string>
+    <string name="quick_ball_icon_pack_duotone">Duotone Soft</string>
+    <string name="quick_ball_icon_pack_sharp_tech">Sharp Tech</string>
     <string name="quick_ball_radius_title">Menu Arc Radius</string>
     <string name="quick_ball_radius_desc">Distance between the ball and expanded shortcut buttons</string>
 
@@ -147,11 +175,11 @@
 
     <string name="quick_ball_categories_header">Customization Folders</string>
     <string name="quick_ball_menu_shortcuts_title">Shortcuts &amp; Radial Menu</string>
-    <string name="quick_ball_menu_shortcuts_subtitle">Radial dial preview, slot actions, and fluid reordering</string>
+    <string name="quick_ball_menu_shortcuts_subtitle">Live dial preview, slot actions, and drag reordering</string>
     <string name="quick_ball_menu_gestures_title">Docked Pill &amp; Gestures</string>
     <string name="quick_ball_menu_gestures_subtitle">Pill handle styles, flick-to-select, and edge gestures</string>
     <string name="quick_ball_menu_styling_title">Colors &amp; Visual Styling</string>
-    <string name="quick_ball_menu_styling_subtitle">Uniform theme modes, ball and icon shapes, and outlines</string>
+    <string name="quick_ball_menu_styling_subtitle">Theme modes, ball and icon styles, and outlines</string>
     <string name="quick_ball_menu_dimensions_title">Dimensions &amp; Sizing</string>
     <string name="quick_ball_menu_dimensions_subtitle">Ball, arc radius, pill, and button scaling</string>
     <string name="quick_ball_menu_behavior_title">Behavior &amp; Triggers</string>
@@ -161,34 +189,47 @@
     <string name="quick_ball_color_mode_preset_short">Presets</string>
     <string name="quick_ball_color_mode_custom_short">Custom</string>
     <string name="quick_ball_color_mode_dynamic_sub">Adapts colors to your wallpaper palette</string>
-    <string name="quick_ball_color_mode_preset_sub">57 curated theme color palettes</string>
+    <string name="quick_ball_color_mode_preset_sub">85 curated theme color palettes</string>
     <string name="quick_ball_color_mode_custom_sub">Fine-tune with a custom accent color</string>
+
+    <string name="quick_ball_pill_color_title">Edge Pill Color</string>
+    <string name="quick_ball_pill_color_match">Match Theme</string>
+    <string name="quick_ball_pill_color_contrast">High Contrast</string>
+    <string name="quick_ball_pill_color_custom">Custom</string>
+    <string name="quick_ball_pill_color_match_sub">Follows active theme accent color</string>
+    <string name="quick_ball_pill_color_contrast_sub">Crisp rimmed high-visibility handle on any wallpaper</string>
+    <string name="quick_ball_pill_color_custom_sub">Pick an independent color just for the edge pill</string>
+    <string name="quick_ball_pill_custom_color_title">Custom Edge Pill Color</string>
+    <string name="quick_ball_pill_contrast_preview">Wallpaper visibility check</string>
+
+    <string name="color_picker_hue">Hue</string>
+    <string name="color_picker_plane_desc">Saturation and brightness</string>
+    <string name="color_picker_auto_desc">Auto color</string>
+    <string name="color_picker_hex_label">Hex Color</string>
+    <string name="color_picker_hex_invalid">Enter 6 hex digits (RRGGBB)</string>
+    <string name="quick_ball_theme_preview">Theme preview</string>
+    <string name="action_edit_color">Edit</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_apply">Apply</string>
 
     <string name="action_hide_granted">Hide granted</string>
     <string name="action_invert_selection">Invert selection</string>
-    <string name="action_pin">Pin to Favorites</string>
     <string name="action_search">Search</string>
     <string name="action_select_app">Select app</string>
     <string name="action_select_apps">Select apps</string>
     <string name="action_show_all">Show all</string>
     <string name="action_show_granted">Show granted</string>
     <string name="action_show_top_apps">Show only top apps</string>
-    <string name="action_unpin">Unpin from Favorites</string>
-    <string name="action_what_is_this">What is this?</string>
     <string name="content_desc_drag_reorder">Drag to reorder</string>
     <string name="content_desc_settings">Settings</string>
     <string name="diy_category_apps">Apps</string>
     <string name="diy_category_display">Display &amp; Screen</string>
     <string name="diy_category_sound_media">Sound &amp; Media</string>
     <string name="diy_category_system">System</string>
-    <string name="duo_action_none">None</string>
-    <string name="duo_action_pick_title">Pick action</string>
-    <string name="duo_battery_charging_color_auto">Auto charging speed</string>
+    <string name="action_none">None</string>
+    <string name="action_pick_title">Pick action</string>
     <string name="error_loading_apps">Error loading apps: %1$s</string>
-    <string name="label_beta">BETA</string>
-    <string name="label_legacy">Legacy</string>
     <string name="label_search">Search</string>
-    <string name="label_unsupported">Unsupported</string>
     <string name="settings_section_other">Other</string>
     <string name="settings_section_permissions">Permissions</string>
     <string name="slider_value_label">Value</string>
@@ -223,7 +264,7 @@
     <string name="quick_ball_launch_haptic_double">Double</string>
 
     <string name="perm_accessibility_hub_title">Accessibility Menu</string>
-    <string name="perm_accessibility_hub_disabled">Required for Quick Ball — tap to enable in Android Accessibility</string>
+    <string name="perm_accessibility_hub_disabled">Required for Quick Ball. Tap to enable in Android Accessibility</string>
     <string name="perm_accessibility_open_btn">Open Settings</string>
     <string name="perm_restricted_settings_title">Allow Restricted Settings (App Info)</string>
     <string name="perm_restricted_settings_desc">On Android 13+, first tap Sidekick in Accessibility settings to trigger the block, then open App Info, tap the ⋮ menu, and select Allow restricted settings</string>
@@ -237,4 +278,34 @@
     <string name="about_releases_desc">Opens latest APK releases in your browser (supports Obtainium)</string>
     <string name="about_credits_title">Open Source License</string>
     <string name="about_credits_desc">MIT Licensed • Built for fast, 100% offline one-handed navigation.</string>
+    <string name="action_requires_android_9">Requires Android 9 or later</string>
+    <string name="action_unavailable_format">%1$s unavailable</string>
+    <string name="torch_status_on">Torch: ON</string>
+    <string name="torch_status_off">Torch: OFF</string>
+    <string name="torch_status_unavailable">Torch Unavailable</string>
+    <string name="slider_decrease">Decrease</string>
+    <string name="slider_increase">Increase</string>
+    <string name="slider_apply">Apply value</string>
+    <string name="slider_value_invalid">Enter %1$s to %2$s</string>
+    <string name="quick_ball_lock_position_title">Lock Ball Position</string>
+    <string name="quick_ball_lock_position_desc">Keep the ball anchored at its current screen edge position</string>
+    <string name="perm_required_for">Required for:</string>
+    <string name="perm_special_access_header">Additional Permissions Needed</string>
+    <string name="perm_dnd_title">Do Not Disturb Access</string>
+    <string name="perm_dnd_desc">Needed for Mute, Vibrate, Sound Modes, and Do Not Disturb actions</string>
+    <string name="perm_write_settings_title">Modify System Settings</string>
+    <string name="perm_write_settings_desc">Needed for Auto-Brightness shortcuts</string>
+    <string name="quick_ball_summary_shortcuts">%1$d/%2$d active</string>
+    <string name="quick_ball_summary_ball_size">%1$d dp ball</string>
+    <string name="quick_ball_summary_stash_delay">%1$.1fs stash</string>
+    <string name="quick_ball_slot_counter">%1$d/%2$d</string>
+    <string name="unit_dp_int">%1$d dp</string>
+    <string name="unit_dp_float">%1$.1f dp</string>
+    <string name="unit_seconds_float">%1$.1f s</string>
+    <string name="unit_seconds_compact">%1$.1fs</string>
+    <string name="unit_alpha_float">%1$.1f</string>
+    <plurals name="quick_ball_auto_hide_apps_count">
+        <item quantity="one">%1$d app selected</item>
+        <item quantity="other">%1$d apps selected</item>
+    </plurals>
 </resources>

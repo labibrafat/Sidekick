@@ -1,11 +1,4 @@
-/*
- * Copyright (c) 2026 sameerasw.com
- * License: MIT License
- *
- * Feature Module: Background Services & Handlers
- * File: SidekickHandler.kt
- * Description: Background handler managing the Sidekick floating overlay, gestures, and radial shortcuts.
- */
+// Copyright (c) 2026 sameerasw.com - MIT License
 
 package com.labibrafat.sidekick.services.handlers
 
@@ -17,38 +10,23 @@ import android.annotation.SuppressLint
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.res.Configuration
-import android.graphics.PixelFormat
-import android.graphics.Point
-import android.graphics.Rect
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.view.accessibility.AccessibilityWindowInfo
 import android.view.animation.PathInterpolator
 import androidx.core.content.getSystemService
 import com.labibrafat.sidekick.data.repository.SettingsRepository
 import com.labibrafat.sidekick.domain.diy.Action
-import com.labibrafat.sidekick.utils.IslandHaptics
-import com.labibrafat.sidekick.services.automation.executors.CombinedActionExecutor
-import com.labibrafat.sidekick.services.SidekickService
-import com.labibrafat.sidekick.ui.activities.LockscreenActionActivity
+import com.labibrafat.sidekick.ui.features.system.quickball.FanLayout
 import com.labibrafat.sidekick.ui.features.system.quickball.FloatPanelView
 import com.labibrafat.sidekick.ui.features.system.quickball.FloatTouchView
 import com.labibrafat.sidekick.ui.features.system.quickball.GestureListener
 import com.labibrafat.sidekick.ui.features.system.quickball.QuickBallHud
 import com.labibrafat.sidekick.ui.features.system.quickball.SideKickView
-import com.labibrafat.sidekick.utils.HapticUtil
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
+import com.labibrafat.sidekick.utils.QuickBallHaptics
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -58,9 +36,11 @@ class SidekickHandler(
     companion object {
         private const val TAG = "SidekickHandler"
         private const val EDGE_PADDING_DP = 4f
+        private const val MAX_VISIBILITY_RETRIES = 5
+        private const val VISIBILITY_RETRY_DELAY_MS = 400L
 
         internal fun computeStashDelayMs(configuredDelayMs: Long): Long =
-            configuredDelayMs.coerceIn(500L, 8000L)
+            configuredDelayMs.coerceIn(500L, 5000L)
 
         internal fun shouldStartInactivityTimer(
             stickToEdge: Boolean,
@@ -71,10 +51,11 @@ class SidekickHandler(
     }
 
     private val windowManager = service.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+    private val windowHelper = OverlayWindowHelper(service, windowManager)
     private val keyguardManager by lazy { service.getSystemService<KeyguardManager>() }
     private val settings = SettingsRepository(service)
     private val handler = Handler(Looper.getMainLooper())
-    private var scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val actionDispatcher = QuickBallActionDispatcher(service, settings, keyguardManager, handler)
 
     private val density get() = service.resources.displayMetrics.density
     private val fabSizePx get() = (settings.getQuickBallSize() * density).roundToInt()
@@ -82,7 +63,6 @@ class SidekickHandler(
     private val topBoundary get() = (80f * density).roundToInt()
     private val bottomBoundary get() = (80f * density).roundToInt()
 
-    // Views & LayoutParams
     private var fabView: FloatTouchView? = null
     private var fabParams: WindowManager.LayoutParams? = null
 
@@ -92,13 +72,12 @@ class SidekickHandler(
     private var menuView: FloatPanelView? = null
     private var menuParams: WindowManager.LayoutParams? = null
 
-    // Position State
     private var isOnRight = true
     private var fabX = 0
     private var fabY = 0
     private var preImeFabY: Int? = null
+    private var lastImeTargetY: Int? = null
 
-    // Lifecycle & Movement State
     private var isExpanded = false
     private var isDragging = false
     private var isTouchingFab = false
@@ -107,8 +86,14 @@ class SidekickHandler(
     private var fabAnimator: ValueAnimator? = null
     private var imeAnimator: ValueAnimator? = null
     private var lastForegroundPackage = ""
+    private var visibilityRetryCount = 0
 
     private val stashRunnable = Runnable { stashFab(animated = true) }
+    private val visibilityRetryRunnable = Runnable {
+        if (settings.isQuickBallEnabled()) {
+            refreshBallVisibility()
+        }
+    }
 
     fun init() {
         updateState()
@@ -125,9 +110,8 @@ class SidekickHandler(
             return
         }
 
-        if (!scope.isActive) {
-            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-        }
+        visibilityRetryCount = 0
+        actionDispatcher.ensureActive()
 
         val isLandscape = service.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         isOnRight = if (isLandscape) {
@@ -139,15 +123,32 @@ class SidekickHandler(
         refreshBallVisibility()
         updateFabAppearance()
         updatePillAppearance()
-        if (fabView != null && !isStashed && !isStashing && !isExpanded && !isDragging && !isTouchingFab) {
+        if (fabView != null && menuView == null && !isStashed && !isStashing && !isExpanded && !isDragging && !isTouchingFab) {
             resetInactivityTimer()
         }
     }
 
     fun onScreenOff() {
         handler.post {
-            collapseMenu()
+            cancelPendingScreenshotRunnables()
+            val wasDragging = isDragging || isTouchingFab
+            isDragging = false
+            isTouchingFab = false
+            fabAnimator?.cancel()
+            fabAnimator = null
+            imeAnimator?.cancel()
+            imeAnimator = null
+            lastImeTargetY = null
+            QuickBallHud.dismiss()
+            fabView?.resetTouchState()
+            pillView?.resetTouchState()
+            removeMenuWindow()
+            isExpanded = false
+            fabView?.setExpanded(false, animate = false)
             if (settings.isQuickBallShowLockscreen()) {
+                if (wasDragging) {
+                    snapToEdge()
+                }
                 stashFab(animated = false)
             } else {
                 hideAll()
@@ -156,13 +157,21 @@ class SidekickHandler(
     }
 
     fun onForegroundPackage(packageName: String) {
+        if (lastForegroundPackage == packageName) return
         lastForegroundPackage = packageName
         refreshBallVisibility()
     }
 
     fun onConfigurationChanged(newConfig: Configuration) {
-        refreshBallVisibility()
-        recalculatePosition()
+        val isLandscape = newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE
+        visibilityRetryCount = 0
+        removeMenuWindow()
+        isExpanded = false
+        fabView?.setExpanded(false, animate = false)
+        recalculatePosition(isLandscape)
+        refreshBallVisibility(isLandscape)
+        updateFabAppearance()
+        updatePillAppearance()
     }
 
     fun onWindowsChanged() {
@@ -171,12 +180,15 @@ class SidekickHandler(
     }
 
     fun destroy() {
-        scope.cancel()
+        visibilityRetryCount = 0
+        handler.removeCallbacks(visibilityRetryRunnable)
+        actionDispatcher.destroy()
         QuickBallHud.dismiss()
         fabAnimator?.cancel()
         fabAnimator = null
         imeAnimator?.cancel()
         imeAnimator = null
+        lastImeTargetY = null
         preImeFabY = null
         stopInactivityTimer()
         removeMenuWindow()
@@ -190,17 +202,18 @@ class SidekickHandler(
         handler.removeCallbacksAndMessages(null)
     }
 
-    /* -------------------- Visibility Engine -------------------- */
+    // Visibility engine
 
-    private fun refreshBallVisibility() {
+    private fun refreshBallVisibility(
+        isLandscapeOverride: Boolean =
+            service.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE,
+    ) {
         if (!settings.isQuickBallEnabled()) {
             destroy()
             return
         }
 
-        if (!scope.isActive) {
-            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-        }
+        actionDispatcher.ensureActive()
 
         val isLocked = keyguardManager?.isKeyguardLocked == true
         if (isLocked) {
@@ -217,14 +230,13 @@ class SidekickHandler(
             return
         }
 
-        val isLandscape = service.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        if (isLandscape && settings.isQuickBallHideLandscape()) {
+        if (isLandscapeOverride && settings.isQuickBallHideLandscape()) {
             hideAll()
             return
         }
 
         val autoHideApps = settings.getQuickBallAutoHideApps()
-        if (autoHideApps.contains(lastForegroundPackage)) {
+        if (lastForegroundPackage.isNotEmpty() && autoHideApps.contains(lastForegroundPackage)) {
             hideAll()
             return
         }
@@ -233,11 +245,15 @@ class SidekickHandler(
     }
 
     private fun showBall() {
-        if (fabView?.isAttachedToWindow == false) {
+        if (isExpanded && menuView?.parent != null) {
+            return
+        }
+        // windowManager.addView assigns parent synchronously; only recreate if actually detached from parent.
+        if (fabView != null && fabView?.parent == null) {
             removeFabWindow()
             isStashed = false
         }
-        if (pillView?.isAttachedToWindow == false) {
+        if (pillView != null && pillView?.parent == null) {
             removePillWindow()
         }
 
@@ -267,10 +283,14 @@ class SidekickHandler(
     }
 
     private fun hideAll() {
+        visibilityRetryCount = 0
+        cancelPendingScreenshotRunnables()
+        handler.removeCallbacks(visibilityRetryRunnable)
         fabAnimator?.cancel()
         fabAnimator = null
         imeAnimator?.cancel()
         imeAnimator = null
+        lastImeTargetY = null
         preImeFabY = null
         stopInactivityTimer()
         removeMenuWindow()
@@ -283,7 +303,7 @@ class SidekickHandler(
         isStashed = false
     }
 
-    /* -------------------- FAB Window Management -------------------- */
+    // FAB window management
 
     @SuppressLint("ClickableViewAccessibility")
     private fun createFabWindow() {
@@ -301,8 +321,8 @@ class SidekickHandler(
         } else {
             settings.getQuickBallPositionY()
         }
-        fabY = (screenHeight * savedYRatio).roundToInt().coerceIn(topBoundary, screenHeight - fabSizePx - bottomBoundary)
-        fabX = getEdgeX(screenWidth)
+        fabY = clampFabY((screenHeight * savedYRatio).roundToInt(), screenHeight)
+        fabX = clampFabX(getEdgeX(screenWidth), screenWidth)
 
         fabParams = createOverlayParams(fabSizePx, fabSizePx).apply {
             x = fabX
@@ -354,8 +374,8 @@ class SidekickHandler(
                     stopInactivityTimer()
                     alpha = 1.0f
 
-                    fabX = (initialWindowX + dx).roundToInt().coerceIn(0, screenW - fabSizePx)
-                    fabY = (initialWindowY + dy).roundToInt().coerceIn(topBoundary, screenH - fabSizePx - bottomBoundary)
+                    fabX = clampFabX((initialWindowX + dx).roundToInt(), screenW)
+                    fabY = clampFabY((initialWindowY + dy).roundToInt(), screenH)
 
                     fabParams?.x = fabX
                     fabParams?.y = fabY
@@ -401,10 +421,7 @@ class SidekickHandler(
                         return
                     }
                     if (isStashed || isStashing) {
-                        unstashFab()
-                    }
-                    if (settings.isQuickBallHaptic()) {
-                        IslandHaptics.openClick(service)
+                        unstashFab(animated = false)
                     }
                     expandMenu()
                 }
@@ -434,16 +451,26 @@ class SidekickHandler(
         val fab = fabView ?: return
         val params = fabParams ?: return
 
+        val (screenWidth, screenHeight) = getScreenDimensions()
         params.width = fabSizePx
         params.height = fabSizePx
+        fab.onRight = isOnRight
         fab.updateAppearance()
         if (!isStashed && !isStashing) {
+            fabX = clampFabX(getEdgeX(screenWidth), screenWidth)
+            fabY = clampFabY(fabY, screenHeight)
+            params.x = fabX
+            params.y = fabY
+            if (!settings.isQuickBallStickToEdge() && !isExpanded && !isDragging && !isTouchingFab) {
+                fab.alpha = settings.getQuickBallIdleAlpha()
+            }
             updateViewLayoutSafe(fab, params)
         }
     }
 
     private fun snapToEdge() {
         preImeFabY = null
+        lastImeTargetY = null
         val (screenWidth, screenHeight) = getScreenDimensions()
         val isLandscape = service.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         isOnRight = (fabX + fabSizePx / 2) > screenWidth / 2
@@ -471,7 +498,7 @@ class SidekickHandler(
 
         animateFabX(targetX, duration) {
             if (settings.isQuickBallHaptic()) {
-                IslandHaptics.thresholdReached(service)
+                QuickBallHaptics.thresholdReached(service)
             }
             resetInactivityTimer()
         }
@@ -498,7 +525,6 @@ class SidekickHandler(
         val targetX = if (isOnRight) screenWidth + 100 else -fabSizePx - 100
 
         fabAnimator?.cancel()
-        val idleAlpha = settings.getQuickBallIdleAlpha()
 
         if (animated) {
             isStashing = true
@@ -557,7 +583,9 @@ class SidekickHandler(
 
             animateFabX(targetX, 220L, alpha = 1.0f) {
                 isStashed = false
-                resetInactivityTimer()
+                if (!isExpanded) {
+                    resetInactivityTimer()
+                }
                 onFinished?.invoke()
             }
         } else {
@@ -566,7 +594,9 @@ class SidekickHandler(
             params.x = targetX
             updateViewLayoutSafe(view, params)
             isStashed = false
-            resetInactivityTimer()
+            if (!isExpanded) {
+                resetInactivityTimer()
+            }
             onFinished?.invoke()
         }
     }
@@ -613,18 +643,20 @@ class SidekickHandler(
         animator.start()
     }
 
-    /* -------------------- Stashed Pill Window -------------------- */
+    // Stashed pill window
 
     private fun computePillWindowWidthPx(): Int {
         val edgeOffsetPx = (settings.getQuickBallPillEdgeOffset() * density).roundToInt()
         val touchWidthPx = (settings.getQuickBallPillTouchWidth() * density).roundToInt()
-        val minVisibleSpanPx = edgeOffsetPx + (22f * density).roundToInt()
+        val thicknessPx = (settings.getQuickBallPillThickness() * density).coerceAtLeast(1f)
+        // Reserve enough visual headroom for bulging styles/halos while allowing small touch widths at zero offset.
+        val minVisibleSpanPx = edgeOffsetPx + (thicknessPx * 2.7f + 6f * density).roundToInt().coerceAtLeast((16f * density).roundToInt())
         return maxOf(touchWidthPx, minVisibleSpanPx)
     }
 
     @SuppressLint("ClickableViewAccessibility")
     private fun showPill() {
-        if (pillView?.isAttachedToWindow == false) {
+        if (pillView != null && pillView?.parent == null) {
             removePillWindow()
         }
         if (pillView != null) return
@@ -640,9 +672,6 @@ class SidekickHandler(
             onRight = this@SidekickHandler.isOnRight
             listener = object : GestureListener {
                 override fun onSingleTap() {
-                    if (settings.isQuickBallHaptic()) {
-                        IslandHaptics.openClick(service)
-                    }
                     removePillWindow()
                     unstashFab(animated = false)
                     expandMenu()
@@ -724,6 +753,7 @@ class SidekickHandler(
             pill.alpha = 1.0f
         }
 
+        pill.onRight = isOnRight
         pill.update()
         updateViewLayoutSafe(pill, params)
     }
@@ -731,31 +761,47 @@ class SidekickHandler(
     private fun executeGestureAction(gestureName: String) {
         if (!settings.isQuickBallGesturesEnabled()) return
         val action = settings.getQuickBallGestureAction(gestureName) ?: return
-        executeAction(action)
+        executeAction(action, wasExpanded = false)
         resetInactivityTimer()
     }
 
-    /* -------------------- Expanded Radial Menu Window -------------------- */
+    // Expanded radial menu window
 
     private fun expandMenu(isFlick: Boolean = false) {
         if (isExpanded) return
+        removeMenuWindow()
         isExpanded = true
         fabView?.setExpanded(true)
         stopInactivityTimer()
         if (settings.isQuickBallHaptic()) {
-            IslandHaptics.openClick(service)
+            QuickBallHaptics.openClick(service)
         }
 
         val (screenWidth, screenHeight) = getScreenDimensions()
         val actualFabX = getEdgeX(screenWidth)
-        val density = service.resources.displayMetrics.density
+        val buttonSizePx = (settings.getQuickBallMenuSize() * density).roundToInt()
+        val radiusPx = (settings.getQuickBallMenuRadius() * density).roundToInt()
+        val slotCount = settings.getQuickBallSlotCount()
+        val actionList = (1..slotCount).map { settings.getQuickBallSlotAction(it) }
 
-        val radiusPx = (settings.getQuickBallMenuRadius() * density).toInt()
-        val buttonSizePx = (settings.getQuickBallMenuSize() * density).toInt()
-        val maxReach = radiusPx + buttonSizePx + (36 * density).toInt()
+        // Size window from the computed FanLayout extents so outer-ring buttons + 1.24x hover stay inside bounds.
+        val hoverMarginPx = (buttonSizePx * 1.24f / 2f).roundToInt() + (12f * density).roundToInt()
+        val layoutPreview = FanLayout.compute(
+            count = actionList.size,
+            buttonSize = buttonSizePx.toFloat(),
+            radius = radiusPx.toFloat(),
+            halfFab = fabSizePx / 2f,
+            density = density,
+            maxHalfSpan = (screenHeight / 2f - hoverMarginPx).coerceAtLeast(buttonSizePx.toFloat()),
+        )
+        val maxReachX = (layoutPreview.offsets.maxOfOrNull { abs(it.first) } ?: radiusPx.toFloat()).roundToInt() + hoverMarginPx
+        val maxReachY = maxOf(
+            (layoutPreview.offsets.maxOfOrNull { abs(it.second) } ?: radiusPx.toFloat()).roundToInt() + hoverMarginPx,
+            layoutPreview.arcRadius.roundToInt() + hoverMarginPx,
+        )
 
-        val menuWidth = (maxReach + fabSizePx).coerceAtMost(screenWidth)
-        val menuHeight = (2 * maxReach + fabSizePx).coerceAtMost(screenHeight)
+        val menuWidth = (maxReachX + fabSizePx).coerceIn(fabSizePx * 2, screenWidth)
+        val menuHeight = (2 * maxReachY + fabSizePx).coerceIn(fabSizePx * 2, screenHeight)
 
         val windowX = if (isOnRight) screenWidth - menuWidth else 0
         val windowY = (fabY + fabSizePx / 2 - menuHeight / 2).coerceIn(0, (screenHeight - menuHeight).coerceAtLeast(0))
@@ -763,15 +809,13 @@ class SidekickHandler(
         val localFabX = actualFabX - windowX
         val localFabY = fabY - windowY
 
-        val slotCount = settings.getQuickBallSlotCount()
-        val actionList = (1..slotCount).map { settings.getQuickBallSlotAction(it) }
-
         var dragOriginX = 0
         var dragOriginY = 0
         var dragScreenW = screenWidth
         var dragScreenH = screenHeight
 
-        menuView = FloatPanelView(
+        lateinit var panel: FloatPanelView
+        panel = FloatPanelView(
             context = service,
             fabX = localFabX,
             fabY = localFabY,
@@ -783,16 +827,19 @@ class SidekickHandler(
                 collapseMenu()
             },
             onDismissFinished = {
-                removeMenuWindow()
+                if (menuView === panel) {
+                    removeMenuWindow()
+                }
                 if (keyguardManager?.isKeyguardLocked == true) {
                     stashFab(animated = false)
                 } else if (pillView == null) {
                     resetInactivityTimer()
                 }
+                adjustPositionForKeyboard(animated = true)
             },
             onActionClicked = { action ->
                 collapseMenu()
-                executeAction(action)
+                executeAction(action, wasExpanded = true)
             },
             onCenterHoldMoveStart = {
                 stopInactivityTimer()
@@ -802,6 +849,7 @@ class SidekickHandler(
                 isStashed = false
                 isStashing = false
                 preImeFabY = null
+                lastImeTargetY = null
                 dragOriginX = fabX
                 dragOriginY = fabY
                 val (sw, sh) = getScreenDimensions()
@@ -811,8 +859,8 @@ class SidekickHandler(
                 fabView?.animate()?.scaleX(0.92f)?.scaleY(0.92f)?.alpha(0.9f)?.setDuration(150L)?.start()
             },
             onCenterDragMove = { dx, dy ->
-                fabX = (dragOriginX + dx).roundToInt().coerceIn(0, dragScreenW - fabSizePx)
-                fabY = (dragOriginY + dy).roundToInt().coerceIn(topBoundary, dragScreenH - fabSizePx - bottomBoundary)
+                fabX = clampFabX((dragOriginX + dx).roundToInt(), dragScreenW)
+                fabY = clampFabY((dragOriginY + dy).roundToInt(), dragScreenH)
                 fabParams?.let { params ->
                     params.x = fabX
                     params.y = fabY
@@ -822,12 +870,16 @@ class SidekickHandler(
             onCenterDragEnd = {
                 isDragging = false
                 fabView?.animate()?.scaleX(1f)?.scaleY(1f)?.alpha(1.0f)?.setDuration(160L)?.start()
-                removeMenuWindow()
+                if (menuView === panel) {
+                    removeMenuWindow()
+                }
                 if (!isStashing) {
                     snapToEdge()
                 }
+                adjustPositionForKeyboard(animated = true)
             },
         )
+        menuView = panel
 
         menuParams = createOverlayParams(
             menuWidth,
@@ -865,117 +917,18 @@ class SidekickHandler(
         menuView?.animateCollapse()
     }
 
-    private fun executeAction(action: Action) {
-        if (settings.isQuickBallHaptic()) {
-            IslandHaptics.commit(service)
-        }
-        if (opensUi(action)) {
-            QuickBallHud.show(service, action)
-            LockscreenActionActivity.start(service, action)
-            return
-        }
-
-        when (action) {
-            is Action.ToggleFlashlight -> {
-                val fh = (service as? SidekickService)?.flashlightHandler
-                val nextState = if (fh != null) {
-                    fh.toggleFlashlight()
-                } else {
-                    scope.launch { CombinedActionExecutor.execute(service, action) }
-                    null
-                }
-                val msg = when {
-                    fh != null && nextState == true -> "Torch: ON"
-                    fh != null && nextState == false -> "Torch: OFF"
-                    fh != null -> "Torch Unavailable"
-                    else -> "Torch Toggled"
-                }
-                QuickBallHud.show(service, action, customMessage = msg)
-            }
-            is Action.TurnOnFlashlight -> {
-                val fh = (service as? SidekickService)?.flashlightHandler
-                val succeeded = if (fh != null) {
-                    fh.setTorch(true)
-                } else {
-                    scope.launch { CombinedActionExecutor.execute(service, action) }
-                    true
-                }
-                QuickBallHud.show(
-                    service,
-                    action,
-                    customMessage = if (succeeded) "Torch: ON" else "Torch Unavailable",
-                )
-            }
-            is Action.TurnOffFlashlight -> {
-                val fh = (service as? SidekickService)?.flashlightHandler
-                val succeeded = if (fh != null) {
-                    fh.setTorch(false)
-                } else {
-                    scope.launch { CombinedActionExecutor.execute(service, action) }
-                    true
-                }
-                QuickBallHud.show(
-                    service,
-                    action,
-                    customMessage = if (succeeded) "Torch: OFF" else "Torch Unavailable",
-                )
-            }
-            is Action.Back -> {
-                QuickBallHud.show(service, action)
-                service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
-            }
-            is Action.Home -> {
-                QuickBallHud.show(service, action)
-                service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
-            }
-            is Action.RecentApps -> {
-                QuickBallHud.show(service, action)
-                service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS)
-            }
-            is Action.OpenNotifications -> {
-                QuickBallHud.show(service, action)
-                service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)
-            }
-            is Action.OpenQuickSettings -> {
-                QuickBallHud.show(service, action)
-                service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)
-            }
-            is Action.PowerDialog -> {
-                QuickBallHud.show(service, action)
-                service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_POWER_DIALOG)
-            }
-            is Action.LockScreen -> {
-                QuickBallHud.show(service, action)
-                service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)
-            }
-            is Action.TakeScreenshot -> {
-                QuickBallHud.show(service, action)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT)
-                }
-            }
-            is Action.SplitScreen -> {
-                QuickBallHud.show(service, action)
-                @Suppress("DEPRECATION")
-                service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)
-            }
-            else -> {
-                QuickBallHud.show(service, action)
-                scope.launch {
-                    CombinedActionExecutor.execute(service, action)
-                }
-            }
-        }
+    private fun executeAction(action: Action, wasExpanded: Boolean) {
+        actionDispatcher.execute(action, wasExpanded)
     }
 
-    private fun opensUi(action: Action): Boolean =
-        action is Action.OpenApp ||
-            action is Action.AIAssistant ||
-            action is Action.OpenCamera ||
-            action is Action.OpenVideoCamera
+    private fun cancelPendingScreenshotRunnables() {
+        actionDispatcher.cancelPending()
+    }
 
     private fun removeMenuWindow() {
         menuView?.let {
+            it.animate().setListener(null)
+            it.animate().cancel()
             try {
                 windowManager.removeView(it)
             } catch (_: Exception) {}
@@ -984,13 +937,13 @@ class SidekickHandler(
         menuParams = null
     }
 
-    /* -------------------- Helpers & Calculations -------------------- */
+    // Helpers & calculations
 
     private fun revealFabDuringFlick() {
         stopInactivityTimer()
         fabAnimator?.cancel()
         isStashing = false
-        if (fabView == null || fabView?.isAttachedToWindow == false) {
+        if (fabView == null || fabView?.parent == null) {
             removeFabWindow()
             createFabWindow()
         }
@@ -1019,12 +972,14 @@ class SidekickHandler(
         handler.removeCallbacks(stashRunnable)
     }
 
-    private fun recalculatePosition() {
+    private fun recalculatePosition(
+        isLandscape: Boolean = service.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE,
+    ) {
         preImeFabY = null
+        lastImeTargetY = null
         imeAnimator?.cancel()
         imeAnimator = null
         val (screenWidth, screenHeight) = getScreenDimensions()
-        val isLandscape = service.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         isOnRight = if (isLandscape) {
             settings.getQuickBallLandscapePositionSide() == 0
         } else {
@@ -1035,7 +990,7 @@ class SidekickHandler(
         } else {
             settings.getQuickBallPositionY()
         }
-        fabY = (screenHeight * savedYRatio).roundToInt().coerceIn(topBoundary, screenHeight - fabSizePx - bottomBoundary)
+        fabY = clampFabY((screenHeight * savedYRatio).roundToInt(), screenHeight)
         fabView?.onRight = isOnRight
 
         if (isStashed || isStashing) {
@@ -1044,7 +999,7 @@ class SidekickHandler(
             return
         }
 
-        fabX = getEdgeX(screenWidth)
+        fabX = clampFabX(getEdgeX(screenWidth), screenWidth)
 
         fabParams?.let { params ->
             params.x = fabX
@@ -1054,45 +1009,24 @@ class SidekickHandler(
         adjustPositionForKeyboard(animated = false)
     }
 
-    /**
-     * Returns the top screen Y coordinate of an active soft keyboard window, or null when hidden.
-     */
-    private fun computeKeyboardTopPx(screenHeight: Int): Int? {
-        val minKeyboardHeight = (60f * density).roundToInt()
-        val windowsList = runCatching { service.windows }.getOrNull() ?: return null
-        val rect = Rect()
-        var bestTop: Int? = null
-        for (window in windowsList) {
-            if (window.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
-                window.getBoundsInScreen(rect)
-                if (rect.height() >= minKeyboardHeight && rect.top > 0 && rect.top < screenHeight) {
-                    bestTop = if (bestTop == null) rect.top else minOf(bestTop, rect.top)
-                }
-            }
-        }
-        return bestTop
-    }
-
-    /**
-     * Smoothly lifts the Quick Ball / edge pill above any open keyboard and restores the saved Y
-     * position once the keyboard closes.
-     */
     private fun adjustPositionForKeyboard(animated: Boolean = true) {
         if (!settings.isQuickBallEnabled() || isDragging || isExpanded) return
         if (fabView == null && pillView == null) return
 
-        val (_, screenHeight) = getScreenDimensions()
+        val (screenWidth, screenHeight) = getScreenDimensions()
         if (screenHeight <= 0) return
 
-        val keyboardTopPx = computeKeyboardTopPx(screenHeight)
+        val keyboardTopPx = windowHelper.computeKeyboardTopPx(screenWidth, screenHeight, isOnRight, density)
         val pillHeight = (settings.getQuickBallPillHeight() * density).roundToInt()
         val maxBottomFromFabY = maxOf(fabSizePx, (fabSizePx + pillHeight) / 2)
         val clearancePx = (16f * density).roundToInt()
-        val maxNormalY = (screenHeight - fabSizePx - bottomBoundary).coerceAtLeast(topBoundary)
+        val maxAllowedTopY = (screenHeight - fabSizePx - bottomBoundary).coerceAtLeast(0)
+        val minNormalY = topBoundary.coerceAtMost(maxAllowedTopY)
 
         if (keyboardTopPx != null) {
-            val maxAllowedFabY = (keyboardTopPx - maxBottomFromFabY - clearancePx)
-                .coerceAtLeast(topBoundary)
+            val rawMaxAboveKeyboard = (keyboardTopPx - maxBottomFromFabY - clearancePx).coerceAtLeast(0)
+            val safeMinY = minOf(minNormalY, rawMaxAboveKeyboard)
+            val maxAllowedFabY = rawMaxAboveKeyboard.coerceAtLeast(safeMinY)
             val baselineY = preImeFabY ?: fabY
             if (baselineY > maxAllowedFabY) {
                 if (preImeFabY == null) {
@@ -1100,24 +1034,25 @@ class SidekickHandler(
                 }
                 animateOverlayY(maxAllowedFabY, animated)
             } else if (preImeFabY != null) {
-                val restoreY = baselineY.coerceIn(topBoundary, maxNormalY)
+                val restoreY = baselineY.coerceIn(minNormalY, maxAllowedTopY)
                 preImeFabY = null
                 animateOverlayY(restoreY, animated)
             }
         } else if (preImeFabY != null) {
-            val restoreY = preImeFabY!!.coerceIn(topBoundary, maxNormalY)
+            val restoreY = preImeFabY!!.coerceIn(minNormalY, maxAllowedTopY)
             preImeFabY = null
             animateOverlayY(restoreY, animated)
         }
     }
 
     private fun animateOverlayY(targetY: Int, animated: Boolean) {
-        if (abs(targetY - fabY) <= 2) {
-            applyOverlayY(targetY)
+        if (imeAnimator?.isRunning == true && lastImeTargetY == targetY) {
             return
         }
+        lastImeTargetY = targetY
         imeAnimator?.cancel()
-        if (!animated) {
+        imeAnimator = null
+        if (!animated || abs(targetY - fabY) <= 2) {
             applyOverlayY(targetY)
             return
         }
@@ -1145,77 +1080,45 @@ class SidekickHandler(
         }
     }
 
+    private fun clampFabX(x: Int, screenWidth: Int): Int =
+        windowHelper.clampX(x, screenWidth, fabSizePx)
+
+    private fun clampFabY(y: Int, screenHeight: Int): Int =
+        windowHelper.clampY(y, screenHeight, fabSizePx, topBoundary, bottomBoundary)
+
     private fun getEdgeX(screenWidth: Int = getScreenDimensions().first): Int {
-        return if (isOnRight) screenWidth - fabSizePx - edgePaddingPx else edgePaddingPx
+        return clampFabX(
+            if (isOnRight) screenWidth - fabSizePx - edgePaddingPx else edgePaddingPx,
+            screenWidth,
+        )
     }
 
-    private fun getScreenDimensions(): Pair<Int, Int> {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val bounds = windowManager.maximumWindowMetrics.bounds
-            bounds.width() to bounds.height()
-        } else {
-            val dm = service.resources.displayMetrics
-            dm.widthPixels to dm.heightPixels
-        }
-    }
+    private fun getScreenDimensions(): Pair<Int, Int> = windowHelper.getScreenDimensions()
 
-    private fun createOverlayParams(width: Int, height: Int): WindowManager.LayoutParams {
-        return WindowManager.LayoutParams().apply {
-            this.width = width
-            this.height = height
-            type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
-            format = PixelFormat.TRANSLUCENT
-            flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
-            gravity = Gravity.TOP or Gravity.START
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            }
-        }
-    }
+    private fun createOverlayParams(width: Int, height: Int): WindowManager.LayoutParams =
+        windowHelper.createOverlayParams(width, height)
 
-    private fun addViewSafe(view: View, params: WindowManager.LayoutParams): Boolean {
-        return try {
-            windowManager.addView(view, params)
-            true
-        } catch (e: WindowManager.BadTokenException) {
-            Log.w(TAG, "BadTokenException for overlay type ${params.type}, attempting fallback", e)
-            if (params.type == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY &&
-                android.provider.Settings.canDrawOverlays(service)
-            ) {
-                params.type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-                try {
-                    windowManager.addView(view, params)
-                    true
-                } catch (e2: Exception) {
-                    Log.e(TAG, "Fallback to TYPE_APPLICATION_OVERLAY failed", e2)
-                    scheduleVisibilityRetry()
-                    false
-                }
-            } else {
-                scheduleVisibilityRetry()
-                false
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to add window", e)
-            false
-        }
-    }
+    private fun addViewSafe(view: View, params: WindowManager.LayoutParams): Boolean =
+        windowHelper.addViewSafe(
+            view = view,
+            params = params,
+            onBadToken = { scheduleVisibilityRetry() },
+            onSuccess = {
+                visibilityRetryCount = 0
+                handler.removeCallbacks(visibilityRetryRunnable)
+            },
+        )
 
     private fun scheduleVisibilityRetry() {
-        handler.postDelayed({
-            if (settings.isQuickBallEnabled()) {
-                refreshBallVisibility()
-            }
-        }, 400L)
+        if (visibilityRetryCount >= MAX_VISIBILITY_RETRIES) {
+            Log.w(TAG, "Exhausted overlay visibility retries ($MAX_VISIBILITY_RETRIES)")
+            return
+        }
+        visibilityRetryCount++
+        handler.removeCallbacks(visibilityRetryRunnable)
+        handler.postDelayed(visibilityRetryRunnable, VISIBILITY_RETRY_DELAY_MS)
     }
 
-    private fun updateViewLayoutSafe(view: View, params: ViewGroup.LayoutParams?) {
-        try {
-            windowManager.updateViewLayout(view, params)
-        } catch (_: Exception) {}
-    }
+    private fun updateViewLayoutSafe(view: View, params: ViewGroup.LayoutParams?) =
+        windowHelper.updateViewLayoutSafe(view, params)
 }

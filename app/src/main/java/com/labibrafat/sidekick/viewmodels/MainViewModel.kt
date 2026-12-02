@@ -1,11 +1,4 @@
-/*
- * Copyright (c) 2026 sameerasw.com / Labib Rafat
- * License: MIT License
- *
- * Feature Module: ViewModels
- * File: MainViewModel.kt
- * Description: ViewModel managing UI state, sub-menu navigation, and preferences bindings for Quick Ball.
- */
+// Copyright (c) 2026 sameerasw.com / Labib Rafat - MIT License
 
 package com.labibrafat.sidekick.viewmodels
 
@@ -14,6 +7,8 @@ import android.content.SharedPreferences
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.AndroidViewModel
 import com.labibrafat.sidekick.data.repository.SettingsRepository
@@ -46,14 +41,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     val isAccessibilityEnabled = mutableStateOf(false)
-    val isOverlayPermissionGranted = mutableStateOf(false)
     val isNotificationPolicyAccessGranted = mutableStateOf(false)
     val isWriteSettingsEnabled = mutableStateOf(false)
 
     val isQuickBallEnabled = mutableStateOf(settingsRepository.isQuickBallEnabled())
     val quickBallSize = mutableFloatStateOf(settingsRepository.getQuickBallSize())
     val quickBallIdleAlpha = mutableFloatStateOf(settingsRepository.getQuickBallIdleAlpha())
-    val isQuickBallAutoHide = mutableStateOf(settingsRepository.isQuickBallAutoHide())
     val isQuickBallHaptic = mutableStateOf(settingsRepository.isQuickBallHaptic())
     val quickBallSlotCount = mutableIntStateOf(settingsRepository.getQuickBallSlotCount())
     val quickBallConnectorStyle = mutableStateOf(settingsRepository.getQuickBallConnectorStyle())
@@ -76,6 +69,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val quickBallActionHudDuration = mutableLongStateOf(settingsRepository.getQuickBallActionHudDuration())
     val quickBallHoldToMoveDuration = mutableLongStateOf(settingsRepository.getQuickBallHoldToMoveDuration())
     val quickBallPillStyle = mutableStateOf(settingsRepository.getQuickBallPillStyle())
+    val quickBallPillColorMode = mutableStateOf(settingsRepository.getQuickBallPillColorMode())
+    val quickBallPillCustomColor = mutableStateOf(settingsRepository.getQuickBallPillCustomColor())
+    val quickBallPillAlpha = mutableFloatStateOf(settingsRepository.getQuickBallPillAlpha())
     val isQuickBallStickToEdge = mutableStateOf(settingsRepository.isQuickBallStickToEdge())
     val isQuickBallLockPosition = mutableStateOf(settingsRepository.isQuickBallLockPosition())
     val isQuickBallHideLandscape = mutableStateOf(settingsRepository.isQuickBallHideLandscape())
@@ -95,21 +91,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val isAppDynamicColor = mutableStateOf(settingsRepository.isAppDynamicColor())
     val isAppPitchBlack = mutableStateOf(settingsRepository.isAppPitchBlack())
 
-    val quickBallSlot1Action = mutableStateOf(settingsRepository.getQuickBallSlotAction(1))
-    val quickBallSlot2Action = mutableStateOf(settingsRepository.getQuickBallSlotAction(2))
-    val quickBallSlot3Action = mutableStateOf(settingsRepository.getQuickBallSlotAction(3))
-    val quickBallSlot4Action = mutableStateOf(settingsRepository.getQuickBallSlotAction(4))
-    val quickBallSlot5Action = mutableStateOf(settingsRepository.getQuickBallSlotAction(5))
-    val quickBallSlot6Action = mutableStateOf(settingsRepository.getQuickBallSlotAction(6))
-    val quickBallSlot7Action = mutableStateOf(settingsRepository.getQuickBallSlotAction(7))
-    val quickBallSlot8Action = mutableStateOf(settingsRepository.getQuickBallSlotAction(8))
-    val quickBallSlot9Action = mutableStateOf(settingsRepository.getQuickBallSlotAction(9))
+    val quickBallSlotActions = mutableStateListOf<Action>().apply {
+        addAll((1..9).map { settingsRepository.getQuickBallSlotAction(it) })
+    }
 
-    val quickBallDoubleTapAction = mutableStateOf(settingsRepository.getQuickBallGestureAction("DOUBLE_TAP"))
-    val quickBallTripleTapAction = mutableStateOf(settingsRepository.getQuickBallGestureAction("TRIPLE_TAP"))
-    val quickBallLongPressAction = mutableStateOf(settingsRepository.getQuickBallGestureAction("LONG_PRESS"))
-    val quickBallSwipeUpAction = mutableStateOf(settingsRepository.getQuickBallGestureAction("SWIPE_UP"))
-    val quickBallSwipeDownAction = mutableStateOf(settingsRepository.getQuickBallGestureAction("SWIPE_DOWN"))
+    val quickBallGestureActions = mutableStateMapOf<String, Action?>().apply {
+        for (gestureKey in listOf("DOUBLE_TAP", "TRIPLE_TAP", "LONG_PRESS", "SWIPE_UP", "SWIPE_DOWN")) {
+            this[gestureKey] = settingsRepository.getQuickBallGestureAction(gestureKey)
+        }
+    }
+
+    fun getSlotAction(slot: Int): Action =
+        quickBallSlotActions.getOrElse(slot - 1) { Action.Back }
 
     fun setQuickBallEnabled(enabled: Boolean) {
         isQuickBallEnabled.value = enabled
@@ -131,7 +124,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setQuickBallStickToEdge(value: Boolean) {
         isQuickBallStickToEdge.value = value
-        isQuickBallAutoHide.value = value
         settingsRepository.setQuickBallStickToEdge(value)
         SidekickService.updateQuickBallState()
     }
@@ -284,22 +276,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         SidekickService.updateQuickBallState()
     }
 
+    fun setQuickBallPillColorMode(mode: String) {
+        quickBallPillColorMode.value = mode
+        settingsRepository.setQuickBallPillColorMode(mode)
+        SidekickService.updateQuickBallState()
+    }
+
+    fun setQuickBallPillCustomColor(hex: String) {
+        quickBallPillCustomColor.value = hex
+        settingsRepository.setQuickBallPillCustomColor(hex)
+        SidekickService.updateQuickBallState()
+    }
+
+    fun setQuickBallPillAlpha(alpha: Float) {
+        quickBallPillAlpha.floatValue = alpha
+        settingsRepository.setQuickBallPillAlpha(alpha)
+        SidekickService.updateQuickBallState()
+    }
+
     fun setQuickBallHaptic(enabled: Boolean) {
         isQuickBallHaptic.value = enabled
         settingsRepository.setQuickBallHaptic(enabled)
     }
 
     fun setQuickBallSlotAction(slot: Int, action: Action) {
-        when (slot) {
-            1 -> quickBallSlot1Action.value = action
-            2 -> quickBallSlot2Action.value = action
-            3 -> quickBallSlot3Action.value = action
-            4 -> quickBallSlot4Action.value = action
-            5 -> quickBallSlot5Action.value = action
-            6 -> quickBallSlot6Action.value = action
-            7 -> quickBallSlot7Action.value = action
-            8 -> quickBallSlot8Action.value = action
-            9 -> quickBallSlot9Action.value = action
+        if (slot in 1..quickBallSlotActions.size) {
+            quickBallSlotActions[slot - 1] = action
         }
         settingsRepository.setQuickBallSlotAction(slot, action)
         SidekickService.updateQuickBallState()
@@ -308,46 +310,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteQuickBallSlot(slotIndex: Int) {
         settingsRepository.deleteQuickBallSlot(slotIndex)
         quickBallSlotCount.intValue = settingsRepository.getQuickBallSlotCount()
-        quickBallSlot1Action.value = settingsRepository.getQuickBallSlotAction(1)
-        quickBallSlot2Action.value = settingsRepository.getQuickBallSlotAction(2)
-        quickBallSlot3Action.value = settingsRepository.getQuickBallSlotAction(3)
-        quickBallSlot4Action.value = settingsRepository.getQuickBallSlotAction(4)
-        quickBallSlot5Action.value = settingsRepository.getQuickBallSlotAction(5)
-        quickBallSlot6Action.value = settingsRepository.getQuickBallSlotAction(6)
-        quickBallSlot7Action.value = settingsRepository.getQuickBallSlotAction(7)
-        quickBallSlot8Action.value = settingsRepository.getQuickBallSlotAction(8)
-        quickBallSlot9Action.value = settingsRepository.getQuickBallSlotAction(9)
+        for (i in 0 until quickBallSlotActions.size) {
+            quickBallSlotActions[i] = settingsRepository.getQuickBallSlotAction(i + 1)
+        }
         SidekickService.updateQuickBallState()
     }
 
     fun reorderQuickBallSlots(fromIndex: Int, toIndex: Int) {
         if (fromIndex == toIndex) return
-        val count = quickBallSlotCount.intValue
-        if (fromIndex !in 1..count || toIndex !in 1..count) return
-
-        val actions = (1..count).map { settingsRepository.getQuickBallSlotAction(it) }.toMutableList()
-        val item = actions.removeAt(fromIndex - 1)
-        actions.add(toIndex - 1, item)
-
+        val actions = settingsRepository.reorderQuickBallSlots(fromIndex, toIndex)
         actions.forEachIndexed { idx, act ->
-            settingsRepository.setQuickBallSlotAction(idx + 1, act)
+            if (idx < quickBallSlotActions.size) quickBallSlotActions[idx] = act
         }
-        quickBallSlot1Action.value = settingsRepository.getQuickBallSlotAction(1)
-        quickBallSlot2Action.value = settingsRepository.getQuickBallSlotAction(2)
-        quickBallSlot3Action.value = settingsRepository.getQuickBallSlotAction(3)
-        quickBallSlot4Action.value = settingsRepository.getQuickBallSlotAction(4)
-        quickBallSlot5Action.value = settingsRepository.getQuickBallSlotAction(5)
-        quickBallSlot6Action.value = settingsRepository.getQuickBallSlotAction(6)
-        quickBallSlot7Action.value = settingsRepository.getQuickBallSlotAction(7)
-        quickBallSlot8Action.value = settingsRepository.getQuickBallSlotAction(8)
-        quickBallSlot9Action.value = settingsRepository.getQuickBallSlotAction(9)
         SidekickService.updateQuickBallState()
     }
 
     fun refreshPermissions() {
         val app = getApplication<Application>()
         isAccessibilityEnabled.value = PermissionUtils.isAccessibilityServiceEnabled(app)
-        isOverlayPermissionGranted.value = PermissionUtils.canDrawOverlays(app)
         isNotificationPolicyAccessGranted.value = PermissionUtils.hasNotificationPolicyAccess(app)
         isWriteSettingsEnabled.value = PermissionUtils.canWriteSystemSettings(app)
         quickBallPositionSide.intValue = settingsRepository.getQuickBallPositionSide()
@@ -377,16 +357,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setAppThemeMode(mode: String) {
         appThemeMode.value = mode
         settingsRepository.setAppThemeMode(mode)
+        SidekickService.updateQuickBallState()
     }
 
     fun setAppDynamicColor(enabled: Boolean) {
         isAppDynamicColor.value = enabled
         settingsRepository.setAppDynamicColor(enabled)
+        SidekickService.updateQuickBallState()
     }
 
     fun setAppPitchBlack(enabled: Boolean) {
         isAppPitchBlack.value = enabled
         settingsRepository.setAppPitchBlack(enabled)
+        SidekickService.updateQuickBallState()
     }
 
     fun setQuickBallPillHeight(height: Float) {
@@ -414,13 +397,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setQuickBallGestureAction(gestureKey: String, action: Action?) {
-        when (gestureKey) {
-            "DOUBLE_TAP" -> quickBallDoubleTapAction.value = action
-            "TRIPLE_TAP" -> quickBallTripleTapAction.value = action
-            "LONG_PRESS" -> quickBallLongPressAction.value = action
-            "SWIPE_UP" -> quickBallSwipeUpAction.value = action
-            "SWIPE_DOWN" -> quickBallSwipeDownAction.value = action
-        }
+        quickBallGestureActions[gestureKey] = action
         settingsRepository.setQuickBallGestureAction(gestureKey, action)
         SidekickService.updateQuickBallState()
     }

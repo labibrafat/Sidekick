@@ -18,7 +18,7 @@
   </a>
 </p>
 
-**Sidekick** puts one-handed system shortcuts, global navigation actions, and app launchers right at your thumb along the screen edge — rendered smoothly above any app via Android's Accessibility Overlay with **zero network permissions**.
+**Sidekick** puts one-handed system shortcuts, global navigation actions, and app launchers right at your thumb along the screen edge, rendered above any app via Android's Accessibility Overlay with **zero network permissions**.
 
 ---
 
@@ -38,15 +38,15 @@
 
 ### One-Handed Pill & Radial Quick Ball
 - **Dual Interaction Modes**: Choose between **Click-to-Select** (tap pill to expand the ball + radial shortcut arc, tap to trigger, tap center `X` ball to collapse/stash) or **Flick-to-Select** (swipe outward in one continuous gesture and release on a shortcut).
-- **Up to 9 Reorderable Shortcuts**: Assign system navigation (Back, Home, Recents, Lock Screen, Screenshot, Split Screen, Notification Shade, Flashlight, Sound Modes, Media Controls) or launch any installed app.
+- **Up to 9 Reorderable Shortcuts**: Assign system navigation (`Back`, `Home`, `Recents`, `Lock Screen`, `Screenshot`, `Split Screen`, `Notifications`, `Quick Settings`, `Power Dialog`), utilities (`Flashlight`, `On`/`Off`, `Camera`, `Video Camera`, `AI Assistant`), audio & display (`Sound Modes`, `Mute`, `Vibrate`, `Do Not Disturb`, `Media Volume`, `Media Controls`, `Auto-Brightness`), or launch any installed app.
 - **Controlled Drag & Edge Snapping**: Optional **Hold to Drag & Reposition** toggle (disabled by default to prevent accidental drags), separate **Edge Distance** visual offset slider and **Touch Target Width** slider, plus independent Portrait/Landscape edge memory.
 
 ### Material 3 & Pitch Black Styling
 - **Full App Appearance Controls**: Switch between **System**, **Light**, and **Dark**, toggle **Material You Wallpaper Accent**, or enable true **`#000000` Pitch Black AMOLED** surfaces.
-- **Overlay Theming**: Auto-sync with Material You dynamic colors, pick from **57 preset themes**, or dial in a custom accent.
-- **Shape & Connector Library**: Customize Pill Style, Ball Shape, Shortcut Shapes, Icon Packs, Borders, and **15 Connector Styles** — previewed live in a centered, edge-mirrored radial preview.
+- **Overlay Theming**: Auto-sync with Material You dynamic colors, pick from **85 preset themes**, or use the custom **HSV color picker** with hex input to dial in any accent, plus an independent **Edge Pill Color** mode (`Match Theme`, `High Contrast`, or `Custom`) with live wallpaper visibility checks.
+- **Shape & Connector Library**: Customize **11 Pill Styles**, **10 Ball Shapes**, **8 Shortcut Display Styles**, **5 System Icon Packs**, Borders, and **20 Connector Styles**, previewed live in visual style grids and a centered, edge-mirrored radial preview.
 
-### Tactile Haptics & Physics
+### Haptics & Motion
 - **Distinct Haptic Levels**: Noticeably differentiated `Light`, `Medium`, and `Strong` waveform amplitudes/durations.
 - **Detent & Launch Feedback**: Subtle hover ticks while dragging across radial shortcuts in Flick mode, bouncy `OvershootInterpolator` popup reveal, and configurable `None` / `Single` / `Double` shortcut launch confirmation haptics.
 
@@ -71,7 +71,7 @@ Sidekick requests only the Android permissions required for local assistive shor
   - Use the built-in **Accessibility Menu** card inside Sidekick to jump straight to Sidekick inside Android Accessibility settings.
 - **Sideloaded APK on Android 13–15+?**: First tap **Sidekick** inside Android Accessibility settings to trigger the *Restricted setting* prompt (otherwise the `⋮` three-dot menu in App Info will not appear). Then tap **Allow Restricted Settings (App Info)** inside Sidekick -> tap the `⋮` top-right menu -> **Allow restricted settings**, and enable Sidekick in Accessibility.
 - **`QUERY_ALL_PACKAGES`**: Used strictly locally to list installed apps inside the Shortcut Slot App Picker and Per-App Auto-Hide selector.
-- **Do Not Disturb (`ACCESS_NOTIFICATION_POLICY`), Modify System Settings (`WRITE_SETTINGS`), & Vibration**: Used strictly locally for DND/silent sound mode shortcuts, auto-brightness toggles, and tactile haptics (no `CAMERA` permission is requested — the flashlight shortcut uses `CameraManager.setTorchMode` directly).
+- **Do Not Disturb (`ACCESS_NOTIFICATION_POLICY`), Modify System Settings (`WRITE_SETTINGS`), & Vibration**: Used strictly locally for DND/silent sound mode shortcuts, auto-brightness toggles, and vibration feedback (no `CAMERA` permission is requested; the flashlight shortcut uses `CameraManager.setTorchMode` directly).
 
 ---
 

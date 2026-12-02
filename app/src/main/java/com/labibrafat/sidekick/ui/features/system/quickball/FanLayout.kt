@@ -1,11 +1,4 @@
-/*
- * Copyright (c) 2026 sameerasw.com
- * License: MIT License
- *
- * Feature Module: Quick Ball Radial Menus
- * File: FanLayout.kt
- * Description: Geometry computations for the radial menu shortcuts.
- */
+// Copyright (c) 2026 sameerasw.com - MIT License
 
 package com.labibrafat.sidekick.ui.features.system.quickball
 
@@ -14,6 +7,7 @@ import kotlin.math.abs
 import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -60,6 +54,31 @@ class FanLayout(
             )
         }
 
+        fun orbitRadii(
+            offsets: List<Pair<Float, Float>>,
+            unit: Float,
+            connectorStart: Float,
+            halfButton: Float,
+            pxPerDp: Float,
+        ): Pair<Float, Float>? {
+            if (offsets.size <= 1) return null
+            val distances = offsets.map { (ox, oy) -> hypot(ox, oy) * unit }
+            val meanRadius = distances.sum() / distances.size
+            val minItemEdge = distances.min() - halfButton * unit
+            val maxSafeOuter = minItemEdge - 5f * pxPerDp
+            if (maxSafeOuter <= connectorStart + 8f * pxPerDp) return null
+
+            val inner = min(
+                max(connectorStart + 4f * pxPerDp, meanRadius * 0.48f),
+                maxSafeOuter - 5f * pxPerDp,
+            ).coerceAtLeast(connectorStart + 2f * pxPerDp)
+            val outer = min(
+                max(inner + 6f * pxPerDp, meanRadius * 0.72f),
+                maxSafeOuter,
+            ).coerceAtLeast(inner + 2f * pxPerDp)
+            return inner to outer
+        }
+
         fun compute(
             count: Int,
             buttonSize: Float,
@@ -68,13 +87,26 @@ class FanLayout(
             density: Float,
             maxHalfSpan: Float = Float.MAX_VALUE,
         ): FanLayout {
-            val isTwoRings = count > SINGLE_RING_MAX
+            val minSafeArc = halfFab + ARC_MIN_INSET_DP * density
+            if (count <= 0) {
+                return FanLayout(emptyList(), minSafeArc, 0f)
+            }
+
             val itemGap = ITEM_GAP_DP * density
+            val minDesiredRadius = max(radius, halfFab + buttonSize / 2f + itemGap)
+
+            if (count == 1) {
+                val safeSingleRadius = min(minDesiredRadius, max(minSafeArc + buttonSize / 2f, maxHalfSpan))
+                val arcRadius = max(safeSingleRadius - buttonSize / 2f - ARC_GAP_DP * density, minSafeArc)
+                return FanLayout(listOf(Pair(-safeSingleRadius, 0f)), arcRadius, 0f)
+            }
+
+            val isTwoRings = count > SINGLE_RING_MAX
             val minChord = buttonSize + itemGap
             val ringStride = if (isTwoRings) 2 else 1
             val ringSpacing = if (isTwoRings) buttonSize else 0f
 
-            var innerRadius = max(radius, halfFab + buttonSize / 2f + itemGap)
+            var innerRadius = minDesiredRadius
 
             val preferredStep = Math.toRadians(180.0 / (count + 1))
             val maxStep = Math.toRadians(MAX_SWEEP_ANGLE / (count - 1).coerceAtLeast(1))
@@ -83,9 +115,15 @@ class FanLayout(
             val edgeAngleRad = (count - 1) / 2.0 * stepRad
 
             val minRadius = (minChord / (2 * sin(stepRad * ringStride / 2))).toFloat()
-            val maxRadius = (maxHalfSpan / sin(edgeAngleRad)).toFloat() - ringSpacing
+            val rawMaxRadius =
+                if (sin(edgeAngleRad) > 1e-4) {
+                    (maxHalfSpan / sin(edgeAngleRad)).toFloat() - ringSpacing
+                } else {
+                    Float.MAX_VALUE
+                }
+            val safeMaxRadius = max(minSafeArc + buttonSize / 2f, rawMaxRadius)
 
-            innerRadius = max(minRadius, min(innerRadius, maxRadius))
+            innerRadius = min(safeMaxRadius, max(minRadius, innerRadius))
             val outerRadius = innerRadius + ringSpacing
 
             val offsets =
@@ -102,7 +140,7 @@ class FanLayout(
             val arcRadius =
                 max(
                     innerRadius - buttonSize / 2f - ARC_GAP_DP * density,
-                    halfFab + ARC_MIN_INSET_DP * density,
+                    minSafeArc,
                 )
 
             return FanLayout(offsets, arcRadius, Math.toDegrees(edgeAngleRad).toFloat())

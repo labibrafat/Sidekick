@@ -16,7 +16,7 @@ class AutoCollapseDelayTest {
     @Test
     fun delayIsClampedToValidRange() {
         assertEquals(500L, SidekickHandler.computeStashDelayMs(configuredDelayMs = 100L))
-        assertEquals(8000L, SidekickHandler.computeStashDelayMs(configuredDelayMs = 12000L))
+        assertEquals(5000L, SidekickHandler.computeStashDelayMs(configuredDelayMs = 12000L))
     }
 
     @Test

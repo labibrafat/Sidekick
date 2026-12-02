@@ -1,18 +1,10 @@
-/*
- * Copyright (c) 2026 sameerasw.com
- * License: MIT License
- *
- * Feature Module: Domain Layer Models & Registries
- * File: Action.kt
- * Description: Domain model for Quick Ball system actions and shortcuts.
- */
+// Copyright (c) 2026 sameerasw.com - MIT License
 
 package com.labibrafat.sidekick.domain.diy
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.Keep
 import androidx.annotation.StringRes
-import com.google.gson.annotations.SerializedName
 import com.labibrafat.sidekick.R
 
 @Keep
@@ -22,10 +14,6 @@ sealed interface Action {
 
     @get:DrawableRes
     val icon: Int
-    val permissions: List<String>
-        get() = emptyList()
-    val isConfigurable: Boolean
-        get() = false
 
     @Keep
     data object HapticVibration : Action {
@@ -101,11 +89,10 @@ sealed interface Action {
 
     @Keep
     data class OpenApp(
-        @SerializedName("packageName") val packageName: String = "",
+        val packageName: String = "",
     ) : Action {
         override val title: Int get() = R.string.diy_action_open_app
         override val icon: Int get() = R.drawable.rounded_apps_24
-        override val isConfigurable: Boolean get() = true
     }
 
     @Keep
@@ -136,21 +123,18 @@ sealed interface Action {
     data object ToggleMute : Action {
         override val title: Int = R.string.diy_action_toggle_mute
         override val icon: Int = R.drawable.rounded_volume_off_24
-        override val permissions: List<String> = listOf("NOTIFICATION_POLICY")
     }
 
     @Keep
     data object ToggleDoNotDisturb : Action {
         override val title: Int = R.string.diy_action_toggle_dnd
         override val icon: Int = R.drawable.rounded_do_not_disturb_on_24
-        override val permissions: List<String> = listOf("NOTIFICATION_POLICY")
     }
 
     @Keep
     data object ToggleVibrate : Action {
         override val title: Int = R.string.diy_action_toggle_vibrate
         override val icon: Int = R.drawable.qb_classic_vibrate
-        override val permissions: List<String> = listOf("NOTIFICATION_POLICY")
     }
 
     @Keep
@@ -163,7 +147,6 @@ sealed interface Action {
     data object CycleSoundModes : Action {
         override val title: Int = R.string.diy_action_cycle_sound_modes
         override val icon: Int = R.drawable.qb_classic_volume_up
-        override val permissions: List<String> = listOf("NOTIFICATION_POLICY")
     }
 
     @Keep
@@ -188,20 +171,17 @@ sealed interface Action {
     data object TurnOnAutoBrightness : Action {
         override val title: Int = R.string.diy_action_turn_on_auto_brightness
         override val icon: Int = R.drawable.qb_classic_brightness_up
-        override val permissions: List<String> = listOf("WRITE_SETTINGS")
     }
 
     @Keep
     data object TurnOffAutoBrightness : Action {
         override val title: Int = R.string.diy_action_turn_off_auto_brightness
         override val icon: Int = R.drawable.qb_classic_brightness_down
-        override val permissions: List<String> = listOf("WRITE_SETTINGS")
     }
 
     @Keep
     data object ToggleAutoBrightness : Action {
         override val title: Int = R.string.diy_action_toggle_auto_brightness
         override val icon: Int = R.drawable.qb_classic_brightness_up
-        override val permissions: List<String> = listOf("WRITE_SETTINGS")
     }
 }

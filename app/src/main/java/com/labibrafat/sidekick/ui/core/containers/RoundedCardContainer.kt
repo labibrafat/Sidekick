@@ -1,11 +1,4 @@
-/*
- * Copyright (c) 2026 sameerasw.com
- * License: MIT License
- *
- * Feature Module: Core UI Components
- * File: RoundedCardContainer.kt
- * Description: Material 3 Expressive 24.dp rounded card container wrapper for grouping settings items.
- */
+// Copyright (c) 2026 sameerasw.com - MIT License
 
 package com.labibrafat.sidekick.ui.core.containers
 

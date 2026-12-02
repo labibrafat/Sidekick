@@ -1,242 +1,104 @@
-/*
- * Copyright (c) 2026 sameerasw.com
- * License: MIT License
- *
- * Feature Module: Core UI Components
- * File: FeatureCard.kt
- * Description: Reusable high-level feature card composable with pastel icon containers
- * and status indicators.
- */
+// Copyright (c) 2026 sameerasw.com - MIT License
 
 package com.labibrafat.sidekick.ui.core.cards
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
 import com.labibrafat.sidekick.R
-import com.labibrafat.sidekick.ui.components.menus.SegmentedDropdownMenu
-import com.labibrafat.sidekick.ui.components.menus.SegmentedDropdownMenuItem
 import com.labibrafat.sidekick.utils.ColorUtil
 import com.labibrafat.sidekick.utils.HapticUtil
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FeatureCard(
-    title: Any, // Can be Int (Resource ID) or String
+    title: String,
     isEnabled: Boolean,
     onToggle: (Boolean) -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     iconRes: Int? = null,
-    hasMoreSettings: Boolean = true,
-    isToggleEnabled: Boolean = true,
     showToggle: Boolean = true,
-    onDisabledToggleClick: (() -> Unit)? = null,
-    description: Any? = null,
-    descriptionOverride: String? = null,
-    isBeta: Boolean = false,
-    isUnsupported: Boolean = false,
-    isLegacy: Boolean = false,
-    isPinned: Boolean = false,
-    onPinToggle: (() -> Unit)? = null,
-    onHelpClick: (() -> Unit)? = null,
-    onLongClick: (() -> Unit)? = null,
-    additionalMenuItems: (@Composable (onDismiss: () -> Unit) -> Unit)? = null,
+    description: String? = null,
     customTrailingContent: (@Composable () -> Unit)? = null,
-    iconPainter: androidx.compose.ui.graphics.painter.Painter? = null,
-    hasBadge: Boolean = false,
-    containerColor: androidx.compose.ui.graphics.Color? = null,
-    isSelected: Boolean = false,
-    iconSize: androidx.compose.ui.unit.Dp = 24.dp,
-    hasIconBackground: Boolean = true,
-    iconTint: androidx.compose.ui.graphics.Color? = null,
 ) {
-    val selectedContainer by androidx.compose.animation.animateColorAsState(
-        targetValue =
-            if (isSelected) {
-                MaterialTheme.colorScheme.secondaryContainer
-            } else {
-                containerColor ?: MaterialTheme.colorScheme.surfaceBright
-            },
-        label = "feature_card_selected",
-    )
     val view = LocalView.current
-    var showMenu by remember { mutableStateOf(false) }
 
-    val menuState = com.labibrafat.sidekick.ui.state.LocalMenuStateManager.current
-    androidx.compose.runtime.DisposableEffect(showMenu) {
-        if (showMenu) {
-            menuState.activeId = title
-        } else {
-            if (menuState.activeId == title) {
-                menuState.activeId = null
-            }
-        }
-        onDispose {
-            if (menuState.activeId == title) {
-                menuState.activeId = null
-            }
-        }
-    }
-
-    val isBlurred = menuState.activeId != null && menuState.activeId != title
-    val blurRadius by animateDpAsState(
-        targetValue = if (isBlurred) 10.dp else 0.dp,
-        animationSpec = tween(durationMillis = 500),
-        label = "blur",
-    )
-    val alpha by animateFloatAsState(
-        targetValue = if (isBlurred) 0.5f else 1f,
-        animationSpec = tween(durationMillis = 500),
-        label = "alpha",
-    )
-
-    val resolvedTitle =
-        when (title) {
-            is Int -> stringResource(id = title)
-            is String -> title
-            else -> ""
-        }
-
-    androidx.compose.material3.ListItem(
+    ListItem(
         onClick = {
             HapticUtil.performVirtualKeyHaptic(view)
-            if (!isToggleEnabled && !hasMoreSettings && onDisabledToggleClick != null) {
-                onDisabledToggleClick()
-            } else {
-                onClick()
-            }
-        },
-        onLongClick = {
-            HapticUtil.performVirtualKeyHaptic(view)
-            if (onLongClick != null) {
-                onLongClick()
-            } else {
-                showMenu = true
-            }
+            onClick()
         },
         verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            modifier
-                .alpha(alpha)
-                .blur(blurRadius),
+        modifier = modifier,
         leadingContent =
-            if (iconPainter != null || iconRes != null) {
+            if (iconRes != null) {
                 {
-                    Box {
-                        val containerModifier =
-                            if (hasIconBackground) {
-                                Modifier
-                                    .size(40.dp)
-                                    .background(
-                                        color = ColorUtil.getPastelColorFor(resolvedTitle),
-                                        shape = CircleShape,
-                                    )
-                            } else {
-                                Modifier.size(40.dp)
-                            }
-                        Box(
-                            modifier = containerModifier,
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (iconPainter != null) {
-                                androidx.compose.foundation.Image(
-                                    painter = iconPainter,
-                                    contentDescription = resolvedTitle,
-                                    modifier = Modifier.size(iconSize),
-                                )
-                            } else if (iconRes != null) {
-                                val context = LocalContext.current
-                                val iconBitmap =
-                                    remember(iconRes) {
-                                        try {
-                                            if (iconRes != 0) {
-                                                val drawable = ContextCompat.getDrawable(context, iconRes)
-                                                drawable?.toBitmap()?.asImageBitmap()
-                                            } else {
-                                                null
-                                            }
-                                        } catch (e: Throwable) {
-                                            null
-                                        }
-                                    }
-                                if (iconBitmap != null) {
-                                    Image(
-                                        bitmap = iconBitmap,
-                                        contentDescription = resolvedTitle,
-                                        modifier = Modifier.size(iconSize),
-                                        colorFilter = ColorFilter.tint(
-                                            iconTint ?: ColorUtil.getVibrantColorFor(resolvedTitle)
-                                        ),
-                                    )
+                    val context = LocalContext.current
+                    val iconBitmap =
+                        remember(iconRes) {
+                            try {
+                                if (iconRes != 0) {
+                                    ContextCompat.getDrawable(context, iconRes)?.toBitmap()?.asImageBitmap()
                                 } else {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.rounded_settings_24),
-                                        contentDescription = resolvedTitle,
-                                        modifier = Modifier.size(iconSize),
-                                        tint = iconTint ?: ColorUtil.getVibrantColorFor(resolvedTitle),
-                                    )
+                                    null
                                 }
+                            } catch (_: Throwable) {
+                                null
                             }
                         }
-
-                        if (hasBadge) {
-                            androidx.compose.material3.Badge(
-                                modifier =
-                                    Modifier
-                                        .align(Alignment.TopEnd)
-                                        .offset(x = 4.dp, y = (-4).dp)
-                                        .size(18.dp),
-                                containerColor = MaterialTheme.colorScheme.error,
-                                contentColor = MaterialTheme.colorScheme.onError,
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.rounded_notifications_24),
-                                    contentDescription = null,
-                                    modifier = Modifier.padding(2.dp),
-                                    tint = MaterialTheme.colorScheme.onError,
-                                )
-                            }
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(40.dp)
+                                .background(
+                                    color = ColorUtil.getPastelColorFor(title),
+                                    shape = CircleShape,
+                                ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (iconBitmap != null) {
+                            Image(
+                                bitmap = iconBitmap,
+                                contentDescription = title,
+                                modifier = Modifier.size(24.dp),
+                                colorFilter = ColorFilter.tint(ColorUtil.getVibrantColorFor(title)),
+                            )
+                        } else {
+                            Icon(
+                                painter = painterResource(id = R.drawable.rounded_settings_24),
+                                contentDescription = title,
+                                modifier = Modifier.size(24.dp),
+                                tint = ColorUtil.getVibrantColorFor(title),
+                            )
                         }
                     }
                 }
@@ -244,17 +106,10 @@ fun FeatureCard(
                 null
             },
         supportingContent =
-            if (descriptionOverride != null || description != null) {
+            if (description != null) {
                 {
-                    val desc = descriptionOverride ?: description
-                    val resolvedDescription =
-                        when (desc) {
-                            is Int -> stringResource(id = desc)
-                            is String -> desc
-                            else -> ""
-                        }
                     Text(
-                        text = resolvedDescription,
+                        text = description,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -267,50 +122,19 @@ fun FeatureCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.End,
             ) {
-                if (showToggle && hasMoreSettings) {
+                if (showToggle) {
                     VerticalDivider(
-                        modifier =
-                            Modifier
-                                .height(32.dp)
-                                .width(1.dp),
+                        modifier = Modifier.height(32.dp).width(1.dp),
                         color = MaterialTheme.colorScheme.outlineVariant,
                     )
                     Spacer(modifier = Modifier.width(16.dp))
-                }
-
-                if (showToggle) {
-                    Box {
-                        Switch(
-                            checked = if (isToggleEnabled) isEnabled else false,
-                            onCheckedChange = { checked ->
-                                if (isToggleEnabled) {
-                                    HapticUtil.performVirtualKeyHaptic(view)
-                                    onToggle(checked)
-                                }
-                            },
-                            enabled = isToggleEnabled,
-                        )
-
-                        if (!isToggleEnabled && onDisabledToggleClick != null) {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .matchParentSize()
-                                        .zIndex(1f)
-                                        .clickable(
-                                            interactionSource =
-                                                remember {
-                                                    androidx.compose.foundation.interaction
-                                                        .MutableInteractionSource()
-                                                },
-                                            indication = null,
-                                        ) {
-                                            HapticUtil.performVirtualKeyHaptic(view)
-                                            onDisabledToggleClick()
-                                        },
-                            )
-                        }
-                    }
+                    Switch(
+                        checked = isEnabled,
+                        onCheckedChange = { checked ->
+                            HapticUtil.performVirtualKeyHaptic(view)
+                            onToggle(checked)
+                        },
+                    )
                 }
 
                 if (customTrailingContent != null) {
@@ -318,108 +142,15 @@ fun FeatureCard(
                 }
             }
         },
-        colors =
-            androidx.compose.material3.ListItemDefaults.colors(
-                containerColor = selectedContainer,
-            ),
-        contentPadding =
-            androidx.compose.foundation.layout.PaddingValues(
-                horizontal = 16.dp,
-                vertical = 16.dp,
-            ),
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceBright),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
         content = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = resolvedTitle,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f, fill = false),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (isBeta) {
-                    FeatureTagIcon(
-                        iconRes = R.drawable.rounded_science_24,
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        contentDescription = stringResource(R.string.label_beta),
-                    )
-                }
-                if (isUnsupported) {
-                    FeatureTagIcon(
-                        iconRes = R.drawable.rounded_dangerous_24,
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                        contentDescription = stringResource(R.string.label_unsupported),
-                    )
-                }
-                if (isLegacy) {
-                    FeatureTagIcon(
-                        iconRes = R.drawable.rounded_archive_24,
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        contentDescription = stringResource(R.string.label_legacy),
-                    )
-                }
-            }
-
-            SegmentedDropdownMenu(
-                expanded = showMenu,
-                onDismissRequest = { showMenu = false },
-            ) {
-                if (onPinToggle != null) {
-                    SegmentedDropdownMenuItem(
-                        text = {
-                            Text(
-                                if (isPinned) {
-                                    stringResource(R.string.action_unpin)
-                                } else {
-                                    stringResource(
-                                        R.string.action_pin,
-                                    )
-                                },
-                            )
-                        },
-                        onClick = {
-                            showMenu = false
-                            onPinToggle()
-                        },
-                        leadingIcon = {
-                            Icon(
-                                painter =
-                                    painterResource(
-                                        id = if (isPinned) R.drawable.rounded_bookmark_remove_24 else R.drawable.rounded_bookmark_24,
-                                    ),
-                                contentDescription = null,
-                            )
-                        },
-                    )
-                }
-
-                if (onHelpClick != null) {
-                    SegmentedDropdownMenuItem(
-                        text = {
-                            Text(stringResource(R.string.action_what_is_this))
-                        },
-                        onClick = {
-                            showMenu = false
-                            onHelpClick()
-                        },
-                        leadingIcon = {
-                            Icon(
-                                painter = painterResource(id = R.drawable.rounded_help_24),
-                                contentDescription = null,
-                            )
-                        },
-                    )
-                }
-
-                if (additionalMenuItems != null) {
-                    additionalMenuItems { showMenu = false }
-                }
-            }
+            Text(
+                text = title,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         },
     )
 }

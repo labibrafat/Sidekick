@@ -113,4 +113,24 @@ class FlashlightControllerTest {
         controller.unregister()
         assertTrue(gateway.unregistered)
     }
+
+    @Test
+    fun rapidDoubleToggleAlternatesPendingTargetBeforeCallback() {
+        val gateway = FakeTorchGateway(
+            linkedMapOf(
+                "0" to SidekickService.CameraFlashInfo(hasFlash = true, lensFacing = CameraCharacteristics.LENS_FACING_BACK),
+            ),
+        )
+        val controller = SidekickService.FlashlightController(gateway)
+
+        assertEquals(true, controller.toggleFlashlight())
+        assertEquals(false, controller.toggleFlashlight())
+        assertEquals(listOf("0" to true, "0" to false), gateway.setCalls)
+        assertFalse(controller.isTorchOn)
+
+        gateway.onChanged?.invoke("0", true)
+        assertTrue(controller.isTorchOn)
+        gateway.onChanged?.invoke("0", false)
+        assertFalse(controller.isTorchOn)
+    }
 }

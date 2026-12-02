@@ -1,11 +1,4 @@
-/*
- * Copyright (c) 2026 sameerasw.com / Labib Rafat
- * License: MIT License
- *
- * Feature Module: Data & Repository Layer
- * File: SettingsRepository.kt
- * Description: Data repository managing preferences and SharedPreferences state for Quick Ball.
- */
+// Copyright (c) 2026 sameerasw.com / Labib Rafat - MIT License
 
 package com.labibrafat.sidekick.data.repository
 
@@ -18,11 +11,12 @@ class SettingsRepository(context: Context) {
     val prefs: SharedPreferences =
         context.getSharedPreferences("sidekick_prefs", Context.MODE_PRIVATE)
 
+    private val slotLock = Any()
+
     companion object {
         const val KEY_QUICK_BALL_ENABLED = "quick_ball_enabled"
         const val KEY_QUICK_BALL_SIZE = "quick_ball_size"
         const val KEY_QUICK_BALL_IDLE_ALPHA = "quick_ball_idle_alpha"
-        const val KEY_QUICK_BALL_AUTO_HIDE = "quick_ball_auto_hide"
         const val KEY_QUICK_BALL_HAPTIC = "quick_ball_haptic"
         const val KEY_QUICK_BALL_POSITION_Y = "quick_ball_position_y"
         const val KEY_QUICK_BALL_POSITION_SIDE = "quick_ball_position_side"
@@ -56,6 +50,9 @@ class SettingsRepository(context: Context) {
         const val KEY_QUICK_BALL_ACTION_HUD_DURATION = "quick_ball_action_hud_duration"
         const val KEY_QUICK_BALL_HOLD_TO_MOVE_DURATION = "quick_ball_hold_to_move_duration"
         const val KEY_QUICK_BALL_PILL_STYLE = "quick_ball_pill_style"
+        const val KEY_QUICK_BALL_PILL_COLOR_MODE = "quick_ball_pill_color_mode"
+        const val KEY_QUICK_BALL_PILL_CUSTOM_COLOR = "quick_ball_pill_custom_color"
+        const val KEY_QUICK_BALL_PILL_ALPHA = "quick_ball_pill_alpha"
         const val KEY_QUICK_BALL_LANDSCAPE_POSITION_Y = "quick_ball_landscape_position_y"
         const val KEY_QUICK_BALL_LANDSCAPE_POSITION_SIDE = "quick_ball_landscape_position_side"
         const val KEY_QUICK_BALL_HOLD_TO_MOVE_ENABLED = "quick_ball_hold_to_move_enabled"
@@ -66,27 +63,69 @@ class SettingsRepository(context: Context) {
         const val KEY_APP_PITCH_BLACK = "app_pitch_black"
     }
 
-    private fun getBoolean(key: String, def: Boolean): Boolean = prefs.getBoolean(key, def)
+    private fun getBoolean(key: String, def: Boolean): Boolean =
+        try {
+            prefs.getBoolean(key, def)
+        } catch (_: ClassCastException) {
+            def
+        }
+
     private fun putBoolean(key: String, value: Boolean) = prefs.edit().putBoolean(key, value).apply()
-    private fun getFloat(key: String, def: Float): Float = prefs.getFloat(key, def)
+
+    private fun getFloat(key: String, def: Float): Float =
+        try {
+            prefs.getFloat(key, def)
+        } catch (_: ClassCastException) {
+            (prefs.all[key] as? Number)?.toFloat() ?: def
+        }
+
     private fun putFloat(key: String, value: Float) = prefs.edit().putFloat(key, value).apply()
-    private fun getInt(key: String, def: Int): Int = prefs.getInt(key, def)
+
+    private fun safeFloat(key: String, def: Float, min: Float, max: Float): Float {
+        val raw = getFloat(key, def)
+        return (if (raw.isFinite()) raw else def).coerceIn(min, max)
+    }
+
+    private fun putSafeFloat(key: String, value: Float, def: Float, min: Float, max: Float) {
+        val clean = (if (value.isFinite()) value else def).coerceIn(min, max)
+        putFloat(key, clean)
+    }
+
+    private fun getInt(key: String, def: Int): Int =
+        try {
+            prefs.getInt(key, def)
+        } catch (_: ClassCastException) {
+            (prefs.all[key] as? Number)?.toInt() ?: def
+        }
+
     private fun putInt(key: String, value: Int) = prefs.edit().putInt(key, value).apply()
-    private fun getLong(key: String, def: Long): Long = prefs.getLong(key, def)
+
+    private fun getLong(key: String, def: Long): Long =
+        try {
+            prefs.getLong(key, def)
+        } catch (_: ClassCastException) {
+            (prefs.all[key] as? Number)?.toLong() ?: def
+        }
+
     private fun putLong(key: String, value: Long) = prefs.edit().putLong(key, value).apply()
+
+    private fun getString(key: String, def: String): String =
+        try {
+            prefs.getString(key, def) ?: def
+        } catch (_: ClassCastException) {
+            def
+        }
+
     private fun putString(key: String, value: String) = prefs.edit().putString(key, value).apply()
 
     fun isQuickBallEnabled(): Boolean = getBoolean(KEY_QUICK_BALL_ENABLED, false)
     fun setQuickBallEnabled(enabled: Boolean) = putBoolean(KEY_QUICK_BALL_ENABLED, enabled)
 
-    fun getQuickBallSize(): Float = getFloat(KEY_QUICK_BALL_SIZE, 48f)
-    fun setQuickBallSize(size: Float) = putFloat(KEY_QUICK_BALL_SIZE, size)
+    fun getQuickBallSize(): Float = safeFloat(KEY_QUICK_BALL_SIZE, 48f, 36f, 72f)
+    fun setQuickBallSize(size: Float) = putSafeFloat(KEY_QUICK_BALL_SIZE, size, 48f, 36f, 72f)
 
-    fun getQuickBallIdleAlpha(): Float = getFloat(KEY_QUICK_BALL_IDLE_ALPHA, 0.4f)
-    fun setQuickBallIdleAlpha(alpha: Float) = putFloat(KEY_QUICK_BALL_IDLE_ALPHA, alpha)
-
-    fun isQuickBallAutoHide(): Boolean = isQuickBallStickToEdge()
-    fun setQuickBallAutoHide(autoHide: Boolean) = setQuickBallStickToEdge(autoHide)
+    fun getQuickBallIdleAlpha(): Float = safeFloat(KEY_QUICK_BALL_IDLE_ALPHA, 0.4f, 0.2f, 1.0f)
+    fun setQuickBallIdleAlpha(alpha: Float) = putSafeFloat(KEY_QUICK_BALL_IDLE_ALPHA, alpha, 0.4f, 0.2f, 1.0f)
 
     fun isQuickBallStickToEdge(): Boolean = getBoolean(KEY_QUICK_BALL_STICK_TO_EDGE, true)
     fun setQuickBallStickToEdge(value: Boolean) = putBoolean(KEY_QUICK_BALL_STICK_TO_EDGE, value)
@@ -100,62 +139,85 @@ class SettingsRepository(context: Context) {
     fun isQuickBallShowLockscreen(): Boolean = getBoolean(KEY_QUICK_BALL_SHOW_LOCKSCREEN, false)
     fun setQuickBallShowLockscreen(value: Boolean) = putBoolean(KEY_QUICK_BALL_SHOW_LOCKSCREEN, value)
 
-    fun getQuickBallAutoHideApps(): Set<String> = prefs.getStringSet(KEY_QUICK_BALL_AUTO_HIDE_APPS, emptySet()) ?: emptySet()
-    fun setQuickBallAutoHideApps(apps: Set<String>) = prefs.edit().putStringSet(KEY_QUICK_BALL_AUTO_HIDE_APPS, apps).apply()
+    fun getQuickBallAutoHideApps(): Set<String> =
+        try {
+            prefs.getStringSet(KEY_QUICK_BALL_AUTO_HIDE_APPS, null)?.toSet() ?: emptySet()
+        } catch (_: ClassCastException) {
+            emptySet()
+        }
 
-    fun getQuickBallConnectorStyle(): String = prefs.getString(KEY_QUICK_BALL_CONNECTOR_STYLE, "DOTTED") ?: "DOTTED"
+    fun setQuickBallAutoHideApps(apps: Set<String>) =
+        prefs.edit().putStringSet(KEY_QUICK_BALL_AUTO_HIDE_APPS, apps.toSet()).apply()
+
+    fun getQuickBallConnectorStyle(): String = getString(KEY_QUICK_BALL_CONNECTOR_STYLE, "DOTTED")
     fun setQuickBallConnectorStyle(style: String) = putString(KEY_QUICK_BALL_CONNECTOR_STYLE, style)
 
-    fun getQuickBallMenuRadius(): Float = getFloat(KEY_QUICK_BALL_MENU_RADIUS, 90f)
-    fun setQuickBallMenuRadius(radius: Float) = putFloat(KEY_QUICK_BALL_MENU_RADIUS, radius)
+    fun getQuickBallMenuRadius(): Float = safeFloat(KEY_QUICK_BALL_MENU_RADIUS, 90f, 60f, 140f)
+    fun setQuickBallMenuRadius(radius: Float) = putSafeFloat(KEY_QUICK_BALL_MENU_RADIUS, radius, 90f, 60f, 140f)
 
-    fun getQuickBallMenuSize(): Float = getFloat(KEY_QUICK_BALL_MENU_SIZE, 48f)
-    fun setQuickBallMenuSize(size: Float) = putFloat(KEY_QUICK_BALL_MENU_SIZE, size)
+    fun getQuickBallMenuSize(): Float = safeFloat(KEY_QUICK_BALL_MENU_SIZE, 48f, 40f, 60f)
+    fun setQuickBallMenuSize(size: Float) = putSafeFloat(KEY_QUICK_BALL_MENU_SIZE, size, 48f, 40f, 60f)
 
-    fun getQuickBallPillHeight(): Float = getFloat(KEY_QUICK_BALL_PILL_HEIGHT, 48f)
-    fun setQuickBallPillHeight(height: Float) = putFloat(KEY_QUICK_BALL_PILL_HEIGHT, height)
+    fun getQuickBallPillHeight(): Float = safeFloat(KEY_QUICK_BALL_PILL_HEIGHT, 48f, 30f, 80f)
+    fun setQuickBallPillHeight(height: Float) = putSafeFloat(KEY_QUICK_BALL_PILL_HEIGHT, height, 48f, 30f, 80f)
 
-    fun getQuickBallPillThickness(): Float = getFloat(KEY_QUICK_BALL_PILL_THICKNESS, 3f)
-    fun setQuickBallPillThickness(thickness: Float) = putFloat(KEY_QUICK_BALL_PILL_THICKNESS, thickness)
+    fun getQuickBallPillThickness(): Float = safeFloat(KEY_QUICK_BALL_PILL_THICKNESS, 3f, 1.5f, 6.0f)
+    fun setQuickBallPillThickness(thickness: Float) = putSafeFloat(KEY_QUICK_BALL_PILL_THICKNESS, thickness, 3f, 1.5f, 6.0f)
 
-    fun getQuickBallPillTouchWidth(): Float = getFloat(KEY_QUICK_BALL_PILL_TOUCH_WIDTH, 24f)
-    fun setQuickBallPillTouchWidth(width: Float) = putFloat(KEY_QUICK_BALL_PILL_TOUCH_WIDTH, width)
+    fun getQuickBallPillTouchWidth(): Float = safeFloat(KEY_QUICK_BALL_PILL_TOUCH_WIDTH, 24f, 16f, 40f)
+    fun setQuickBallPillTouchWidth(width: Float) = putSafeFloat(KEY_QUICK_BALL_PILL_TOUCH_WIDTH, width, 24f, 16f, 40f)
 
     fun isQuickBallGesturesEnabled(): Boolean = getBoolean(KEY_QUICK_BALL_GESTURES_ENABLED, true)
     fun setQuickBallGesturesEnabled(value: Boolean) = putBoolean(KEY_QUICK_BALL_GESTURES_ENABLED, value)
 
     fun getQuickBallSlotCount(): Int = getInt(KEY_QUICK_BALL_SLOT_COUNT, 5).coerceIn(1, 9)
-    fun setQuickBallSlotCount(count: Int) = putInt(KEY_QUICK_BALL_SLOT_COUNT, count.coerceIn(1, 9))
-
-    fun deleteQuickBallSlot(slotIndex: Int) {
-        val currentCount = getQuickBallSlotCount()
-        if (currentCount <= 1 || slotIndex !in 1..currentCount) return
-        val editor = prefs.edit()
-        for (k in slotIndex until currentCount) {
-            val nextAction = getQuickBallSlotAction(k + 1)
-            editor.putString("quick_ball_slot_$k", ActionGsonAdapter.toJson(nextAction))
+    fun setQuickBallSlotCount(count: Int) {
+        synchronized(slotLock) {
+            putInt(KEY_QUICK_BALL_SLOT_COUNT, count.coerceIn(1, 9))
         }
-        editor.remove("quick_ball_slot_$currentCount")
-        editor.putInt(KEY_QUICK_BALL_SLOT_COUNT, currentCount - 1)
-        editor.apply()
     }
 
-    fun getQuickBallColorMode(): String = prefs.getString(KEY_QUICK_BALL_COLOR_MODE, "PRESET") ?: "PRESET"
+    fun deleteQuickBallSlot(slotIndex: Int) {
+        synchronized(slotLock) {
+            val currentCount = getQuickBallSlotCount()
+            if (currentCount <= 1 || slotIndex !in 1..currentCount) return
+            val editor = prefs.edit()
+            for (k in slotIndex until currentCount) {
+                val nextAction = getQuickBallSlotAction(k + 1)
+                editor.putString("quick_ball_slot_$k", ActionGsonAdapter.toJson(nextAction))
+            }
+            editor.remove("quick_ball_slot_$currentCount")
+            editor.putInt(KEY_QUICK_BALL_SLOT_COUNT, currentCount - 1)
+            editor.apply()
+        }
+    }
+
+    fun reorderQuickBallSlots(fromIndex: Int, toIndex: Int): List<Action> = synchronized(slotLock) {
+        val count = getQuickBallSlotCount()
+        val actions = (1..count).map { getQuickBallSlotAction(it) }.toMutableList()
+        if (fromIndex == toIndex || fromIndex !in 1..count || toIndex !in 1..count) return@synchronized actions
+        val item = actions.removeAt(fromIndex - 1)
+        actions.add(toIndex - 1, item)
+        setQuickBallSlotActions(actions)
+        actions
+    }
+
+    fun getQuickBallColorMode(): String = getString(KEY_QUICK_BALL_COLOR_MODE, "PRESET")
     fun setQuickBallColorMode(mode: String) = putString(KEY_QUICK_BALL_COLOR_MODE, mode)
 
-    fun getQuickBallCustomColor(): String = prefs.getString(KEY_QUICK_BALL_CUSTOM_COLOR, "#00E676") ?: "#00E676"
+    fun getQuickBallCustomColor(): String = getString(KEY_QUICK_BALL_CUSTOM_COLOR, "#00E676")
     fun setQuickBallCustomColor(hex: String) = putString(KEY_QUICK_BALL_CUSTOM_COLOR, hex)
 
-    fun getQuickBallBallStyle(): String = prefs.getString(KEY_QUICK_BALL_BALL_STYLE, "CLASSIC") ?: "CLASSIC"
+    fun getQuickBallBallStyle(): String = getString(KEY_QUICK_BALL_BALL_STYLE, "CLASSIC")
     fun setQuickBallBallStyle(style: String) = putString(KEY_QUICK_BALL_BALL_STYLE, style)
 
-    fun getQuickBallStashDelay(): Long = prefs.getLong(KEY_QUICK_BALL_STASH_DELAY, 2500L)
-    fun setQuickBallStashDelay(delayMs: Long) = putLong(KEY_QUICK_BALL_STASH_DELAY, delayMs)
+    fun getQuickBallStashDelay(): Long = getLong(KEY_QUICK_BALL_STASH_DELAY, 2500L).coerceIn(500L, 5000L)
+    fun setQuickBallStashDelay(delayMs: Long) = putLong(KEY_QUICK_BALL_STASH_DELAY, delayMs.coerceIn(500L, 5000L))
 
-    fun getQuickBallShortcutStyle(): String = prefs.getString(KEY_QUICK_BALL_SHORTCUT_STYLE, "FULL_BLEED") ?: "FULL_BLEED"
+    fun getQuickBallShortcutStyle(): String = getString(KEY_QUICK_BALL_SHORTCUT_STYLE, "FULL_BLEED")
     fun setQuickBallShortcutStyle(style: String) = putString(KEY_QUICK_BALL_SHORTCUT_STYLE, style)
 
-    fun getQuickBallIconPack(): String = prefs.getString(KEY_QUICK_BALL_ICON_PACK, "MATERIAL") ?: "MATERIAL"
+    fun getQuickBallIconPack(): String = getString(KEY_QUICK_BALL_ICON_PACK, "MATERIAL")
     fun setQuickBallIconPack(pack: String) = putString(KEY_QUICK_BALL_ICON_PACK, pack)
 
     fun getQuickBallGestureAction(gestureName: String): Action? {
@@ -169,7 +231,11 @@ class SettingsRepository(context: Context) {
                 "SWIPE_DOWN" -> Action.OpenNotifications
                 else -> null
             }
-        val raw = prefs.getString(key, null) ?: return defaultAction
+        val raw = try {
+            prefs.getString(key, null)
+        } catch (_: ClassCastException) {
+            null
+        } ?: return defaultAction
         if (raw == "NONE") return null
         return ActionGsonAdapter.fromJson(raw) ?: defaultAction
     }
@@ -183,13 +249,13 @@ class SettingsRepository(context: Context) {
     fun isQuickBallHaptic(): Boolean = getBoolean(KEY_QUICK_BALL_HAPTIC, true)
     fun setQuickBallHaptic(enabled: Boolean) = putBoolean(KEY_QUICK_BALL_HAPTIC, enabled)
 
-    fun getQuickBallPositionY(): Float = getFloat(KEY_QUICK_BALL_POSITION_Y, 0.5f)
-    fun setQuickBallPositionY(yRatio: Float) = putFloat(KEY_QUICK_BALL_POSITION_Y, yRatio)
+    fun getQuickBallPositionY(): Float = safeFloat(KEY_QUICK_BALL_POSITION_Y, 0.5f, 0f, 1f)
+    fun setQuickBallPositionY(yRatio: Float) = putSafeFloat(KEY_QUICK_BALL_POSITION_Y, yRatio, 0.5f, 0f, 1f)
 
-    fun getQuickBallPositionSide(): Int = getInt(KEY_QUICK_BALL_POSITION_SIDE, 0)
-    fun setQuickBallPositionSide(side: Int) = putInt(KEY_QUICK_BALL_POSITION_SIDE, side)
+    fun getQuickBallPositionSide(): Int = getInt(KEY_QUICK_BALL_POSITION_SIDE, 0).coerceIn(0, 1)
+    fun setQuickBallPositionSide(side: Int) = putInt(KEY_QUICK_BALL_POSITION_SIDE, side.coerceIn(0, 1))
 
-    fun getQuickBallSlotAction(slot: Int): Action {
+    fun getQuickBallSlotAction(slot: Int): Action = synchronized(slotLock) {
         val key = "quick_ball_slot_$slot"
         val defaultAction =
             when (slot) {
@@ -204,31 +270,42 @@ class SettingsRepository(context: Context) {
                 9 -> Action.HapticVibration
                 else -> Action.Back
             }
-        val raw = prefs.getString(key, null) ?: return defaultAction
+        val raw = try {
+            prefs.getString(key, null)
+        } catch (_: ClassCastException) {
+            null
+        } ?: return defaultAction
         return ActionGsonAdapter.fromJson(raw) ?: defaultAction
     }
 
-    fun setQuickBallSlotAction(slot: Int, action: Action) {
-        val key = "quick_ball_slot_$slot"
-        prefs.edit().putString(key, ActionGsonAdapter.toJson(action)).apply()
+    fun setQuickBallSlotAction(slot: Int, action: Action) = synchronized(slotLock) {
+        prefs.edit().putString("quick_ball_slot_$slot", ActionGsonAdapter.toJson(action)).apply()
     }
 
-    fun getQuickBallPresetTheme(): String = prefs.getString(KEY_QUICK_BALL_PRESET_THEME, "DEFAULT") ?: "DEFAULT"
+    fun setQuickBallSlotActions(actions: List<Action>) = synchronized(slotLock) {
+        val editor = prefs.edit()
+        actions.forEachIndexed { index, action ->
+            editor.putString("quick_ball_slot_${index + 1}", ActionGsonAdapter.toJson(action))
+        }
+        editor.apply()
+    }
+
+    fun getQuickBallPresetTheme(): String = getString(KEY_QUICK_BALL_PRESET_THEME, "DEFAULT")
     fun setQuickBallPresetTheme(theme: String) = putString(KEY_QUICK_BALL_PRESET_THEME, theme)
 
-    fun getQuickBallConnectorWidth(): Float = getFloat(KEY_QUICK_BALL_CONNECTOR_WIDTH, 2.2f)
-    fun setQuickBallConnectorWidth(width: Float) = putFloat(KEY_QUICK_BALL_CONNECTOR_WIDTH, width)
+    fun getQuickBallConnectorWidth(): Float = safeFloat(KEY_QUICK_BALL_CONNECTOR_WIDTH, 2.0f, 1.0f, 6.0f)
+    fun setQuickBallConnectorWidth(width: Float) = putSafeFloat(KEY_QUICK_BALL_CONNECTOR_WIDTH, width, 2.0f, 1.0f, 6.0f)
 
-    fun getQuickBallMenuIconSize(): Float = getFloat(KEY_QUICK_BALL_MENU_ICON_SIZE, 24f)
-    fun setQuickBallMenuIconSize(size: Float) = putFloat(KEY_QUICK_BALL_MENU_ICON_SIZE, size)
+    fun getQuickBallMenuIconSize(): Float = safeFloat(KEY_QUICK_BALL_MENU_ICON_SIZE, 24f, 16f, 36f)
+    fun setQuickBallMenuIconSize(size: Float) = putSafeFloat(KEY_QUICK_BALL_MENU_ICON_SIZE, size, 24f, 16f, 36f)
 
     fun isQuickBallBorderEnabled(): Boolean = getBoolean(KEY_QUICK_BALL_BORDER_ENABLED, false)
     fun setQuickBallBorderEnabled(enabled: Boolean) = putBoolean(KEY_QUICK_BALL_BORDER_ENABLED, enabled)
 
-    fun getQuickBallBorderWidth(): Float = getFloat(KEY_QUICK_BALL_BORDER_WIDTH, 1.5f)
-    fun setQuickBallBorderWidth(width: Float) = putFloat(KEY_QUICK_BALL_BORDER_WIDTH, width)
+    fun getQuickBallBorderWidth(): Float = safeFloat(KEY_QUICK_BALL_BORDER_WIDTH, 1.5f, 0.5f, 4.0f)
+    fun setQuickBallBorderWidth(width: Float) = putSafeFloat(KEY_QUICK_BALL_BORDER_WIDTH, width, 1.5f, 0.5f, 4.0f)
 
-    fun getQuickBallHapticIntensity(): String = prefs.getString(KEY_QUICK_BALL_HAPTIC_INTENSITY, "MEDIUM") ?: "MEDIUM"
+    fun getQuickBallHapticIntensity(): String = getString(KEY_QUICK_BALL_HAPTIC_INTENSITY, "MEDIUM")
     fun setQuickBallHapticIntensity(intensity: String) = putString(KEY_QUICK_BALL_HAPTIC_INTENSITY, intensity)
 
     fun isQuickBallFlickToSelect(): Boolean = getBoolean(KEY_QUICK_BALL_FLICK_TO_SELECT, true)
@@ -237,8 +314,8 @@ class SettingsRepository(context: Context) {
     fun isQuickBallActionHudEnabled(): Boolean = getBoolean(KEY_QUICK_BALL_ACTION_HUD_ENABLED, true)
     fun setQuickBallActionHudEnabled(enabled: Boolean) = putBoolean(KEY_QUICK_BALL_ACTION_HUD_ENABLED, enabled)
 
-    fun getQuickBallActionHudDuration(): Long = getLong(KEY_QUICK_BALL_ACTION_HUD_DURATION, 2000L)
-    fun setQuickBallActionHudDuration(duration: Long) = putLong(KEY_QUICK_BALL_ACTION_HUD_DURATION, duration)
+    fun getQuickBallActionHudDuration(): Long = getLong(KEY_QUICK_BALL_ACTION_HUD_DURATION, 2000L).coerceIn(500L, 10000L)
+    fun setQuickBallActionHudDuration(duration: Long) = putLong(KEY_QUICK_BALL_ACTION_HUD_DURATION, duration.coerceIn(500L, 10000L))
 
     fun getQuickBallHoldToMoveDuration(): Long = getLong(KEY_QUICK_BALL_HOLD_TO_MOVE_DURATION, 400L).coerceIn(200L, 1200L)
     fun setQuickBallHoldToMoveDuration(duration: Long) = putLong(KEY_QUICK_BALL_HOLD_TO_MOVE_DURATION, duration.coerceIn(200L, 1200L))
@@ -246,13 +323,13 @@ class SettingsRepository(context: Context) {
     fun isQuickBallHoldToMoveEnabled(): Boolean = getBoolean(KEY_QUICK_BALL_HOLD_TO_MOVE_ENABLED, false)
     fun setQuickBallHoldToMoveEnabled(enabled: Boolean) = putBoolean(KEY_QUICK_BALL_HOLD_TO_MOVE_ENABLED, enabled)
 
-    fun getQuickBallPillEdgeOffset(): Float = getFloat(KEY_QUICK_BALL_PILL_EDGE_OFFSET, 0f).coerceIn(0f, 16f)
-    fun setQuickBallPillEdgeOffset(offsetDp: Float) = putFloat(KEY_QUICK_BALL_PILL_EDGE_OFFSET, offsetDp.coerceIn(0f, 16f))
+    fun getQuickBallPillEdgeOffset(): Float = safeFloat(KEY_QUICK_BALL_PILL_EDGE_OFFSET, 0f, 0f, 16f)
+    fun setQuickBallPillEdgeOffset(offsetDp: Float) = putSafeFloat(KEY_QUICK_BALL_PILL_EDGE_OFFSET, offsetDp, 0f, 0f, 16f)
 
-    fun getQuickBallLaunchHapticCount(): String = prefs.getString(KEY_QUICK_BALL_LAUNCH_HAPTIC_COUNT, "DOUBLE") ?: "DOUBLE"
+    fun getQuickBallLaunchHapticCount(): String = getString(KEY_QUICK_BALL_LAUNCH_HAPTIC_COUNT, "DOUBLE")
     fun setQuickBallLaunchHapticCount(mode: String) = putString(KEY_QUICK_BALL_LAUNCH_HAPTIC_COUNT, mode)
 
-    fun getAppThemeMode(): String = prefs.getString(KEY_APP_THEME_MODE, "SYSTEM") ?: "SYSTEM"
+    fun getAppThemeMode(): String = getString(KEY_APP_THEME_MODE, "SYSTEM")
     fun setAppThemeMode(mode: String) = putString(KEY_APP_THEME_MODE, mode)
 
     fun isAppDynamicColor(): Boolean = getBoolean(KEY_APP_DYNAMIC_COLOR, true)
@@ -261,12 +338,21 @@ class SettingsRepository(context: Context) {
     fun isAppPitchBlack(): Boolean = getBoolean(KEY_APP_PITCH_BLACK, false)
     fun setAppPitchBlack(enabled: Boolean) = putBoolean(KEY_APP_PITCH_BLACK, enabled)
 
-    fun getQuickBallPillStyle(): String = prefs.getString(KEY_QUICK_BALL_PILL_STYLE, "MIUI_ARC") ?: "MIUI_ARC"
+    fun getQuickBallPillStyle(): String = getString(KEY_QUICK_BALL_PILL_STYLE, "MIUI_ARC")
     fun setQuickBallPillStyle(style: String) = putString(KEY_QUICK_BALL_PILL_STYLE, style)
 
-    fun getQuickBallLandscapePositionY(): Float = getFloat(KEY_QUICK_BALL_LANDSCAPE_POSITION_Y, 0.5f)
-    fun setQuickBallLandscapePositionY(yRatio: Float) = putFloat(KEY_QUICK_BALL_LANDSCAPE_POSITION_Y, yRatio)
+    fun getQuickBallPillColorMode(): String = getString(KEY_QUICK_BALL_PILL_COLOR_MODE, "MATCH_THEME")
+    fun setQuickBallPillColorMode(mode: String) = putString(KEY_QUICK_BALL_PILL_COLOR_MODE, mode)
 
-    fun getQuickBallLandscapePositionSide(): Int = getInt(KEY_QUICK_BALL_LANDSCAPE_POSITION_SIDE, 0)
-    fun setQuickBallLandscapePositionSide(side: Int) = putInt(KEY_QUICK_BALL_LANDSCAPE_POSITION_SIDE, side)
+    fun getQuickBallPillCustomColor(): String = getString(KEY_QUICK_BALL_PILL_CUSTOM_COLOR, "#FFFFFF")
+    fun setQuickBallPillCustomColor(hex: String) = putString(KEY_QUICK_BALL_PILL_CUSTOM_COLOR, hex)
+
+    fun getQuickBallPillAlpha(): Float = safeFloat(KEY_QUICK_BALL_PILL_ALPHA, 0.90f, 0.2f, 1.0f)
+    fun setQuickBallPillAlpha(alpha: Float) = putSafeFloat(KEY_QUICK_BALL_PILL_ALPHA, alpha, 0.90f, 0.2f, 1.0f)
+
+    fun getQuickBallLandscapePositionY(): Float = safeFloat(KEY_QUICK_BALL_LANDSCAPE_POSITION_Y, 0.5f, 0f, 1f)
+    fun setQuickBallLandscapePositionY(yRatio: Float) = putSafeFloat(KEY_QUICK_BALL_LANDSCAPE_POSITION_Y, yRatio, 0.5f, 0f, 1f)
+
+    fun getQuickBallLandscapePositionSide(): Int = getInt(KEY_QUICK_BALL_LANDSCAPE_POSITION_SIDE, 0).coerceIn(0, 1)
+    fun setQuickBallLandscapePositionSide(side: Int) = putInt(KEY_QUICK_BALL_LANDSCAPE_POSITION_SIDE, side.coerceIn(0, 1))
 }

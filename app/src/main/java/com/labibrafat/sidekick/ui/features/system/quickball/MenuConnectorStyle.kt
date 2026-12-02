@@ -1,11 +1,4 @@
-/*
- * Copyright (c) 2026 sameerasw.com
- * License: MIT License
- *
- * Feature Module: Quick Ball Radial Menus
- * File: MenuConnectorStyle.kt
- * Description: Styles for connector lines connecting the floating ball to radial shortcuts.
- */
+// Copyright (c) 2026 sameerasw.com - MIT License
 
 package com.labibrafat.sidekick.ui.features.system.quickball
 
@@ -29,7 +22,12 @@ enum class MenuConnectorStyle(@field:StringRes val titleRes: Int) {
     BUBBLE(R.string.quick_ball_connector_bubble),
     ZIGZAG(R.string.quick_ball_connector_zigzag),
     DOUBLE(R.string.quick_ball_connector_double),
-    GLOW(R.string.quick_ball_connector_glow);
+    GLOW(R.string.quick_ball_connector_glow),
+    CHEVRON_FLOW(R.string.quick_ball_connector_chevron),
+    CIRCUIT_TRACE(R.string.quick_ball_connector_circuit),
+    WEB_CONSTELLATION(R.string.quick_ball_connector_web),
+    SIGNAL_TRACK(R.string.quick_ball_connector_signal),
+    ORBIT_RINGS(R.string.quick_ball_connector_orbit);
 
     companion object {
         fun fromName(name: String?): MenuConnectorStyle {

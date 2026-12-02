@@ -1,11 +1,4 @@
-/*
- * Copyright (c) 2026 sameerasw.com
- * License: MIT License
- *
- * Feature Module: Quick Ball Action Feedback HUD
- * File: QuickBallHud.kt
- * Description: Floating semi-transparent capsule HUD displayed briefly on action execution.
- */
+// Copyright (c) 2026 sameerasw.com - MIT License
 
 package com.labibrafat.sidekick.ui.features.system.quickball
 
@@ -13,12 +6,14 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.Color
+import android.content.res.Configuration
 import android.graphics.PixelFormat
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewOutlineProvider
@@ -29,10 +24,9 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
-import com.labibrafat.sidekick.R
 import com.labibrafat.sidekick.data.repository.SettingsRepository
 import com.labibrafat.sidekick.domain.diy.Action
+import com.labibrafat.sidekick.services.SidekickService
 import kotlin.math.roundToInt
 
 object QuickBallHud {
@@ -46,15 +40,25 @@ object QuickBallHud {
     private val handler = Handler(Looper.getMainLooper())
     private var dismissRunnable: Runnable? = null
     private var isDismissing = false
+    private var showToken: Long = 0L
+
+    fun currentToken(): Long = showToken
 
     fun show(
         context: Context,
         action: Action,
         customMessage: String? = null,
         @DrawableRes customIcon: Int? = null,
+        requiredToken: Long? = null,
     ) {
+        if (requiredToken != null && requiredToken != showToken) return
         val settings = SettingsRepository(context)
         if (!settings.isQuickBallActionHudEnabled()) return
+
+        var appDrawable: Drawable? = null
+        if (customIcon == null && action is Action.OpenApp && action.packageName.isNotBlank()) {
+            appDrawable = runCatching { context.packageManager.getApplicationIcon(action.packageName) }.getOrNull()
+        }
 
         val iconRes = customIcon ?: run {
             val iconPack = QuickBallIconPack.fromName(settings.getQuickBallIconPack())
@@ -70,55 +74,52 @@ object QuickBallHud {
             }
         }.getOrDefault("")
 
-        showInternal(context, iconRes, label)
+        showInternal(context, iconRes, appDrawable, label)
     }
 
-    fun showCustom(
-        context: Context,
-        @DrawableRes iconRes: Int,
-        message: String,
-    ) {
-        val settings = SettingsRepository(context)
-        if (!settings.isQuickBallActionHudEnabled()) return
-        showInternal(context, iconRes, message)
-    }
+    fun nextToken(): Long = ++showToken
 
     @SuppressLint("ClickableViewAccessibility")
     private fun showInternal(
         context: Context,
         @DrawableRes iconRes: Int,
+        appDrawable: Drawable?,
         message: String,
     ) {
+        val hostContext = SidekickService.instance ?: context
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            handler.post { showInternal(context, iconRes, message) }
+            handler.post { showInternal(hostContext, iconRes, appDrawable, message) }
             return
         }
 
+        showToken++
         dismissRunnable?.let { handler.removeCallbacks(it) }
-        val wm = windowManager ?: (context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).also {
+        if (hudView != null && hudView?.context !== hostContext) {
+            clearViewsSync()
+        }
+        val wm = windowManager ?: (hostContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager).also {
             windowManager = it
         }
 
-        val settings = SettingsRepository(context)
-        val density = context.resources.displayMetrics.density
-        val colors = QuickBallTheme.resolveColors(context, settings)
+        val settings = SettingsRepository(hostContext)
+        val density = hostContext.resources.displayMetrics.density
+        val colors = QuickBallTheme.resolveColors(hostContext, settings)
 
-        // Pill appearance
-        val pillBg = (colors.surfaceColor and 0x00FFFFFF) or (0xEB shl 24) // ~92% opacity
-        val contentColor = colors.contentColor
+        val pillBg = (colors.surfaceColor and 0x00FFFFFF) or (0xF2 shl 24)
+        val fgColor = QuickBallTheme.ensureContrastForeground(colors.contentColor, colors.surfaceColor, minContrast = 4.5)
 
-        val view = hudView ?: LinearLayout(context).apply {
+        val view = hudView ?: LinearLayout(hostContext).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             elevation = 10f * density
             outlineProvider = ViewOutlineProvider.BACKGROUND
 
-            val padH = (18f * density).roundToInt()
-            val padV = (10f * density).roundToInt()
+            val padH = (16f * density).roundToInt()
+            val padV = (9f * density).roundToInt()
             setPadding(padH, padV, padH, padV)
 
-            val iv = ImageView(context).apply {
-                val size = (22f * density).roundToInt()
+            val iv = ImageView(hostContext).apply {
+                val size = (24f * density).roundToInt()
                 layoutParams = LinearLayout.LayoutParams(size, size).apply {
                     marginEnd = (10f * density).roundToInt()
                 }
@@ -126,11 +127,14 @@ object QuickBallHud {
             iconView = iv
             addView(iv)
 
-            val tv = TextView(context).apply {
+            val tv = TextView(hostContext).apply {
                 textSize = 14f
-                setTextColor(contentColor)
+                setTextColor(fgColor)
                 gravity = Gravity.CENTER_VERTICAL
                 includeFontPadding = false
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                maxWidth = (220f * density).roundToInt()
             }
             textView = tv
             addView(tv)
@@ -138,8 +142,7 @@ object QuickBallHud {
             hudView = this
         }
 
-        // Apply updated theme background
-        val bgDrawable = GradientDrawable().apply {
+        view.background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = 24f * density
             setColor(pillBg)
@@ -150,18 +153,36 @@ object QuickBallHud {
                 }
             }
         }
-        view.background = bgDrawable
 
-        // Update icon and text
         iconView?.apply {
-            setImageResource(iconRes)
-            setColorFilter(contentColor)
+            if (appDrawable != null) {
+                clearColorFilter()
+                val plateFill = QuickBallTheme.blendArgb(
+                    colors.surfaceColor or 0xFF000000.toInt(),
+                    QuickBallTheme.contrastingOnColor(colors.surfaceColor),
+                    0.16f,
+                )
+                val pad = (2f * density).roundToInt()
+                setPadding(pad, pad, pad, pad)
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(plateFill)
+                }
+                setImageDrawable(appDrawable)
+            } else {
+                setPadding(0, 0, 0, 0)
+                background = null
+                setImageResource(iconRes)
+                setColorFilter(fgColor)
+            }
         }
         textView?.apply {
             text = message
-            setTextColor(contentColor)
+            setTextColor(fgColor)
         }
 
+        val isLandscape = hostContext.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val targetY = ((if (isLandscape) 24f else 64f) * density).roundToInt()
         val params = layoutParams ?: WindowManager.LayoutParams().apply {
             type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
             flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -171,31 +192,24 @@ object QuickBallHud {
             width = WindowManager.LayoutParams.WRAP_CONTENT
             height = WindowManager.LayoutParams.WRAP_CONTENT
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = (64f * density).roundToInt()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
             layoutParams = this
         }
+        params.y = targetY
 
         if (view.parent == null) {
+            view.animate().setListener(null)
+            view.animate().cancel()
             try {
                 wm.addView(view, params)
-            } catch (e: WindowManager.BadTokenException) {
-                android.util.Log.w("QuickBallHud", "BadTokenException on TYPE_ACCESSIBILITY_OVERLAY, trying TYPE_APPLICATION_OVERLAY", e)
-                params.type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-                try {
-                    wm.addView(view, params)
-                } catch (e2: Exception) {
-                    android.util.Log.e("QuickBallHud", "Failed to add HUD view fallback", e2)
-                    return
-                }
             } catch (e: Exception) {
                 android.util.Log.e("QuickBallHud", "Failed to add HUD view", e)
+                clearViewsSync()
                 return
             }
-            // Clear any lingering listeners from dismiss animation
-            view.animate().cancel()
-            view.animate().setListener(null)
 
-            // Animate entry
             view.alpha = 0f
             view.translationY = -30f * density
             view.scaleX = 0.92f
@@ -210,9 +224,9 @@ object QuickBallHud {
                 .setListener(null)
                 .start()
         } else {
-            // Already showing, cancel pending dismiss/listeners and pop slightly
-            view.animate().cancel()
+            runCatching { wm.updateViewLayout(view, params) }
             view.animate().setListener(null)
+            view.animate().cancel()
             view.alpha = 1f
             view.translationY = 0f
             view.scaleX = 1.05f
@@ -230,6 +244,7 @@ object QuickBallHud {
         val dismiss = Runnable {
             if (isDismissing) return@Runnable
             isDismissing = true
+            view.animate().setListener(null)
             view.animate().cancel()
             view.animate()
                 .alpha(0f)
@@ -239,13 +254,21 @@ object QuickBallHud {
                 .setDuration(180L)
                 .setInterpolator(DecelerateInterpolator())
                 .setListener(object : AnimatorListenerAdapter() {
+                    private var cancelled = false
+
+                    override fun onAnimationCancel(animation: Animator) {
+                        cancelled = true
+                        isDismissing = false
+                    }
+
                     override fun onAnimationEnd(animation: Animator) {
+                        isDismissing = false
+                        if (cancelled) return
                         try {
                             if (view.parent != null) {
                                 wm.removeView(view)
                             }
                         } catch (_: Exception) {}
-                        isDismissing = false
                     }
                 })
                 .start()
@@ -255,8 +278,21 @@ object QuickBallHud {
     }
 
     fun dismiss() {
+        showToken++
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            handler.post { clearViewsSync() }
+            return
+        }
+        clearViewsSync()
+    }
+
+    private fun clearViewsSync() {
         dismissRunnable?.let { handler.removeCallbacks(it) }
+        dismissRunnable = null
+        isDismissing = false
         hudView?.let { view ->
+            view.animate().setListener(null)
+            view.animate().cancel()
             try {
                 if (view.parent != null) {
                     windowManager?.removeView(view)
@@ -266,5 +302,7 @@ object QuickBallHud {
         hudView = null
         iconView = null
         textView = null
+        layoutParams = null
+        windowManager = null
     }
 }

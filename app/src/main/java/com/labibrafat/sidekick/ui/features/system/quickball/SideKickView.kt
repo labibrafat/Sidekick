@@ -1,30 +1,22 @@
-/*
- * Copyright (c) 2026 sameerasw.com
- * License: MIT License
- *
- * Feature Module: Quick Ball Edge Pill
- * File: SideKickView.kt
- * Description: Renders the curved translucent edge handle arc and detects gestures.
- */
+// Copyright (c) 2026 sameerasw.com - MIT License
 
 package com.labibrafat.sidekick.ui.features.system.quickball
 
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Canvas
-import android.graphics.Paint
 import android.graphics.Rect
-import android.graphics.RectF
 import android.os.Build
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import android.view.animation.DecelerateInterpolator
 import com.labibrafat.sidekick.data.repository.SettingsRepository
 import kotlin.math.abs
 import kotlin.math.hypot
-import kotlin.math.roundToInt
 
 class SideKickView @JvmOverloads constructor(
     context: Context,
@@ -35,37 +27,10 @@ class SideKickView @JvmOverloads constructor(
     private val settings = SettingsRepository(context)
     private val density = context.resources.displayMetrics.density
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
+    private val pillRenderer = EdgePillRenderer()
 
-    private val visiblePillWidthPx = 10f * density
-    private val arcIndentAngle = 36f
-    private val sweepAngle get() = 180f - (2f * arcIndentAngle)
-
-    private val strokePaint =
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-        }
-
-    private val fillPaint =
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.FILL
-        }
-
-    private val accentPaint =
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
-        }
-
-    private val borderPaint =
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-        }
-
-    private val path = android.graphics.Path()
-    private val rectF = RectF()
-    private var startAngle = 0f
+    private var pressProgress = 0f
+    private var pressAnimator: ValueAnimator? = null
 
     private var startX = 0f
     private var startY = 0f
@@ -75,7 +40,6 @@ class SideKickView @JvmOverloads constructor(
         set(value) {
             if (field != value) {
                 field = value
-                updateArcGeometry()
                 postInvalidate()
             }
         }
@@ -86,265 +50,64 @@ class SideKickView @JvmOverloads constructor(
             gestureDetector.listener = value
         }
 
+    private var cachedColors = QuickBallTheme.resolveColors(context, settings)
+    private var cachedPillAlpha = settings.getQuickBallPillAlpha()
+    private var cachedBorderWidthPx =
+        if (settings.isQuickBallBorderEnabled()) settings.getQuickBallBorderWidth() * density else 0f
+    private var cachedStrokeWidthPx = (settings.getQuickBallPillThickness() * density).coerceAtLeast(1f)
+    private var cachedEdgeOffsetPx = settings.getQuickBallPillEdgeOffset() * density
+    private var cachedPillStyle = QuickBallPillStyle.fromName(settings.getQuickBallPillStyle())
+
     private val gestureDetector by lazy {
         QuickBallGestureDetector(
             context = context,
             isGestureEnabled = { settings.isQuickBallGesturesEnabled() },
+            hasDoubleTap = { settings.getQuickBallGestureAction("DOUBLE_TAP") != null },
+            hasTripleTap = { settings.getQuickBallGestureAction("TRIPLE_TAP") != null },
         )
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val w = width.toFloat()
-        val h = height.toFloat()
-        if (w == 0f || h == 0f) return
-
-        val colors = QuickBallTheme.resolveColors(context, settings)
-        val pillColor = colors.pillColor
-        val idleAlpha = settings.getQuickBallIdleAlpha().coerceIn(0.2f, 1f)
-        val alphaInt = (idleAlpha * 255).roundToInt()
-        val pillColorWithAlpha = (pillColor and 0x00FFFFFF) or (alphaInt shl 24)
-
-        val isBorder = settings.isQuickBallBorderEnabled()
-        val borderWidthPx = if (isBorder) (settings.getQuickBallBorderWidth() * density) else 0f
-        val borderColorWithAlpha = (colors.borderColor and 0x00FFFFFF) or (alphaInt shl 24)
-
-        val strokeWidthPx = (settings.getQuickBallPillThickness() * density).coerceAtLeast(1f)
-        val edgeOffsetPx = settings.getQuickBallPillEdgeOffset() * density
-        val pillStyle = QuickBallPillStyle.fromName(settings.getQuickBallPillStyle())
-
-        when (pillStyle) {
-            QuickBallPillStyle.MIUI_ARC -> {
-                strokePaint.color = pillColorWithAlpha
-                strokePaint.strokeWidth = strokeWidthPx
-                canvas.drawArc(rectF, startAngle, sweepAngle, false, strokePaint)
-            }
-
-            QuickBallPillStyle.IOS_CAPSULE -> {
-                val capsuleWidth = (strokeWidthPx * 1.35f).coerceIn(4f * density, 9f * density)
-                val capsuleHeight = (h * 0.72f).coerceAtLeast(16f * density)
-                val margin = 2.5f * density + edgeOffsetPx
-                val top = (h - capsuleHeight) / 2f
-                val bottom = (h + capsuleHeight) / 2f
-                val left = if (onRight) w - capsuleWidth - margin else margin
-                val right = if (onRight) w - margin else margin + capsuleWidth
-                val radius = capsuleWidth / 2f
-
-                fillPaint.color = pillColorWithAlpha
-                canvas.drawRoundRect(left, top, right, bottom, radius, radius, fillPaint)
-
-                if (borderWidthPx > 0f) {
-                    borderPaint.color = borderColorWithAlpha
-                    borderPaint.strokeWidth = borderWidthPx
-                    canvas.drawRoundRect(left, top, right, bottom, radius, radius, borderPaint)
-                }
-            }
-
-            QuickBallPillStyle.ANDROID_BAR -> {
-                val barWidth = strokeWidthPx.coerceIn(3.5f * density, 6f * density)
-                val barHeight = (h * 0.62f).coerceAtLeast(14f * density)
-                val top = (h - barHeight) / 2f
-                val bottom = (h + barHeight) / 2f
-                val left = if (onRight) w - barWidth - edgeOffsetPx else edgeOffsetPx
-                val right = if (onRight) w - edgeOffsetPx else edgeOffsetPx + barWidth
-                val radius = barWidth / 2f
-
-                fillPaint.color = pillColorWithAlpha
-                canvas.drawRoundRect(left, top, right, bottom, radius, radius, fillPaint)
-
-                if (borderWidthPx > 0f) {
-                    borderPaint.color = borderColorWithAlpha
-                    borderPaint.strokeWidth = borderWidthPx
-                    canvas.drawRoundRect(left, top, right, bottom, radius, radius, borderPaint)
-                }
-            }
-
-            QuickBallPillStyle.SAMSUNG_EDGE -> {
-                val tabWidth = (strokeWidthPx * 1.6f).coerceIn(8f * density, 14f * density)
-                val tabHeight = (h * 0.74f).coerceAtLeast(18f * density)
-                val top = (h - tabHeight) / 2f
-                val bottom = (h + tabHeight) / 2f
-                val cornerRadius = 6f * density
-
-                val left = if (onRight) w - tabWidth - edgeOffsetPx else edgeOffsetPx
-                val right = if (onRight) w - edgeOffsetPx else edgeOffsetPx + tabWidth
-
-                if (edgeOffsetPx > 1f * density) {
-                    fillPaint.color = pillColorWithAlpha
-                    canvas.drawRoundRect(left, top, right, bottom, cornerRadius, cornerRadius, fillPaint)
-                    if (borderWidthPx > 0f) {
-                        borderPaint.color = borderColorWithAlpha
-                        borderPaint.strokeWidth = borderWidthPx
-                        canvas.drawRoundRect(left, top, right, bottom, cornerRadius, cornerRadius, borderPaint)
-                    }
-                } else {
-                    path.reset()
-                    if (onRight) {
-                        path.moveTo(right, top)
-                        path.lineTo(left + cornerRadius, top)
-                        path.quadTo(left, top, left, top + cornerRadius)
-                        path.lineTo(left, bottom - cornerRadius)
-                        path.quadTo(left, bottom, left + cornerRadius, bottom)
-                        path.lineTo(right, bottom)
-                        path.close()
-                    } else {
-                        path.moveTo(left, top)
-                        path.lineTo(right - cornerRadius, top)
-                        path.quadTo(right, top, right, top + cornerRadius)
-                        path.lineTo(right, bottom - cornerRadius)
-                        path.quadTo(right, bottom, right - cornerRadius, bottom)
-                        path.lineTo(left, bottom)
-                        path.close()
-                    }
-
-                    fillPaint.color = pillColorWithAlpha
-                    canvas.drawPath(path, fillPaint)
-
-                    if (borderWidthPx > 0f) {
-                        borderPaint.color = borderColorWithAlpha
-                        borderPaint.strokeWidth = borderWidthPx
-                        canvas.drawPath(path, borderPaint)
-                    }
-                }
-
-                // Inner chevron (< or >)
-                val cx = (left + right) / 2f
-                val cy = (top + bottom) / 2f
-                val chevronW = 3.2f * density
-                val chevronH = 4.8f * density
-                accentPaint.strokeWidth = 1.8f * density
-                accentPaint.color = (colors.contentColor and 0x00FFFFFF) or (alphaInt shl 24)
-
-                path.reset()
-                if (onRight) {
-                    path.moveTo(cx + chevronW / 2f, cy - chevronH)
-                    path.lineTo(cx - chevronW / 2f, cy)
-                    path.lineTo(cx + chevronW / 2f, cy + chevronH)
-                } else {
-                    path.moveTo(cx - chevronW / 2f, cy - chevronH)
-                    path.lineTo(cx + chevronW / 2f, cy)
-                    path.lineTo(cx - chevronW / 2f, cy + chevronH)
-                }
-                canvas.drawPath(path, accentPaint)
-            }
-
-            QuickBallPillStyle.ONEPLUS_SLIDER -> {
-                val tabWidth = (strokeWidthPx * 1.4f).coerceIn(6f * density, 11f * density)
-                val tabHeight = (h * 0.78f).coerceAtLeast(18f * density)
-                val top = (h - tabHeight) / 2f
-                val bottom = (h + tabHeight) / 2f
-                val left = if (onRight) w - tabWidth - edgeOffsetPx else edgeOffsetPx
-                val right = if (onRight) w - edgeOffsetPx else edgeOffsetPx + tabWidth
-                val radius = tabWidth / 2f
-
-                fillPaint.color = pillColorWithAlpha
-                canvas.drawRoundRect(left, top, right, bottom, radius, radius, fillPaint)
-
-                if (borderWidthPx > 0f) {
-                    borderPaint.color = borderColorWithAlpha
-                    borderPaint.strokeWidth = borderWidthPx
-                    canvas.drawRoundRect(left, top, right, bottom, radius, radius, borderPaint)
-                }
-
-                // Accent center line
-                val cx = (left + right) / 2f
-                val lineH = tabHeight * 0.42f
-                val lineTop = (h - lineH) / 2f
-                val lineBottom = (h + lineH) / 2f
-                accentPaint.strokeWidth = 2.2f * density
-                accentPaint.color = (colors.accentColor and 0x00FFFFFF) or (alphaInt shl 24)
-                canvas.drawLine(cx, lineTop, cx, lineBottom, accentPaint)
-            }
-
-            QuickBallPillStyle.NOTHING_GLYPH -> {
-                val dashWidth = strokeWidthPx.coerceIn(3.5f * density, 6f * density)
-                val left = if (onRight) w - dashWidth - edgeOffsetPx else edgeOffsetPx
-                val right = if (onRight) w - edgeOffsetPx else edgeOffsetPx + dashWidth
-                val radius = dashWidth / 2f
-                val mainHeight = (h * 0.4f).coerceAtLeast(10f * density)
-                val mainTop = (h - mainHeight) / 2f
-                val mainBottom = (h + mainHeight) / 2f
-                val gap = 3.5f * density
-                val dotHeight = 4f * density
-
-                fillPaint.color = pillColorWithAlpha
-                canvas.drawRoundRect(left, mainTop, right, mainBottom, radius, radius, fillPaint)
-                canvas.drawRoundRect(left, mainTop - gap - dotHeight, right, mainTop - gap, radius, radius, fillPaint)
-                canvas.drawRoundRect(left, mainBottom + gap, right, mainBottom + gap + dotHeight, radius, radius, fillPaint)
-
-                if (borderWidthPx > 0f) {
-                    borderPaint.color = borderColorWithAlpha
-                    borderPaint.strokeWidth = borderWidthPx
-                    canvas.drawRoundRect(left, mainTop, right, mainBottom, radius, radius, borderPaint)
-                    canvas.drawRoundRect(left, mainTop - gap - dotHeight, right, mainTop - gap, radius, radius, borderPaint)
-                    canvas.drawRoundRect(left, mainBottom + gap, right, mainBottom + gap + dotHeight, radius, radius, borderPaint)
-                }
-            }
-
-            QuickBallPillStyle.MINIMAL_DOT -> {
-                val diameter = (strokeWidthPx * 2.2f).coerceIn(12f * density, 22f * density)
-                val radius = diameter / 2f
-                val cy = h / 2f
-
-                fillPaint.color = pillColorWithAlpha
-                if (edgeOffsetPx > 1f * density) {
-                    val cx = if (onRight) w - radius - edgeOffsetPx else edgeOffsetPx + radius
-                    canvas.drawCircle(cx, cy, radius, fillPaint)
-                    if (borderWidthPx > 0f) {
-                        borderPaint.color = borderColorWithAlpha
-                        borderPaint.strokeWidth = borderWidthPx
-                        canvas.drawCircle(cx, cy, radius, borderPaint)
-                    }
-                } else if (onRight) {
-                    rectF.set(w - diameter, cy - radius, w + diameter, cy + radius)
-                    canvas.drawArc(rectF, 90f, 180f, true, fillPaint)
-                    if (borderWidthPx > 0f) {
-                        borderPaint.color = borderColorWithAlpha
-                        borderPaint.strokeWidth = borderWidthPx
-                        canvas.drawArc(rectF, 90f, 180f, false, borderPaint)
-                    }
-                } else {
-                    rectF.set(-radius, cy - radius, diameter, cy + radius)
-                    canvas.drawArc(rectF, 270f, 180f, true, fillPaint)
-                    if (borderWidthPx > 0f) {
-                        borderPaint.color = borderColorWithAlpha
-                        borderPaint.strokeWidth = borderWidthPx
-                        canvas.drawArc(rectF, 270f, 180f, false, borderPaint)
-                    }
-                }
-            }
-        }
+        pillRenderer.draw(
+            canvas = canvas,
+            width = width.toFloat(),
+            height = height.toFloat(),
+            density = density,
+            style = cachedPillStyle,
+            onRight = onRight,
+            colors = cachedColors,
+            alphaFraction = cachedPillAlpha,
+            strokeWidthPx = cachedStrokeWidthPx,
+            edgeOffsetPx = cachedEdgeOffsetPx,
+            borderWidthPx = cachedBorderWidthPx,
+            pressProgress = pressProgress,
+        )
     }
 
     fun update() {
-        updateArcGeometry()
+        cachedColors = QuickBallTheme.resolveColors(context, settings)
+        cachedPillAlpha = settings.getQuickBallPillAlpha()
+        cachedBorderWidthPx =
+            if (settings.isQuickBallBorderEnabled()) settings.getQuickBallBorderWidth() * density else 0f
+        cachedStrokeWidthPx = (settings.getQuickBallPillThickness() * density).coerceAtLeast(1f)
+        cachedEdgeOffsetPx = settings.getQuickBallPillEdgeOffset() * density
+        cachedPillStyle = QuickBallPillStyle.fromName(settings.getQuickBallPillStyle())
         postInvalidate()
     }
 
-    private fun updateArcGeometry() {
-        val w = width.toFloat()
-        val h = height.toFloat()
-        if (w == 0f || h == 0f) return
+    fun resetTouchState() {
+        pressAnimator?.cancel()
+        pressAnimator = null
+        pressProgress = 0f
+        isFlicking = false
+        gestureDetector.cleanup()
+        invalidate()
+    }
 
-        val strokeWidthPx = settings.getQuickBallPillThickness() * density
-        val edgeOffsetPx = settings.getQuickBallPillEdgeOffset() * density
-        val halfStroke = strokeWidthPx / 2f
-        val topBound = halfStroke
-        val bottomBound = h - halfStroke
-
-        if (onRight) {
-            val centerX = w - edgeOffsetPx
-            val leftBound = w - visiblePillWidthPx - edgeOffsetPx
-            val rightBound = 2f * centerX - leftBound
-            rectF.set(leftBound, topBound, rightBound, bottomBound)
-            startAngle = 90f + arcIndentAngle
-        } else {
-            val centerX = edgeOffsetPx
-            val rightBound = visiblePillWidthPx + edgeOffsetPx
-            val leftBound = 2f * centerX - rightBound
-            rectF.set(leftBound, topBound, rightBound, bottomBound)
-            startAngle = 270f + arcIndentAngle
-        }
+    override fun onConfigurationChanged(newConfig: Configuration?) {
+        super.onConfigurationChanged(newConfig)
+        update()
     }
 
     override fun onLayout(
@@ -355,38 +118,36 @@ class SideKickView @JvmOverloads constructor(
         bottom: Int,
     ) {
         super.onLayout(changed, left, top, right, bottom)
-        updateArcGeometry()
         updateGestureExclusion()
     }
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        when (event.action) {
+        when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 startX = event.rawX
                 startY = event.rawY
                 isFlicking = false
+                animatePress(pressed = true)
             }
 
             MotionEvent.ACTION_MOVE -> {
+                if (isFlicking) {
+                    listener?.onFlickMove(event.rawX, event.rawY)
+                    return true
+                }
+
                 val dx = event.rawX - startX
                 val dy = event.rawY - startY
                 val dist = hypot(dx, dy)
 
-                if (dist > touchSlop) {
-                    val isVerticalEdge = abs(dy) > abs(dx) * 1.25f
-                    val isInward = if (onRight) {
-                        dx < -touchSlop * 0.45f
-                    } else {
-                        dx > touchSlop * 0.45f
-                    }
-
-                    if (settings.isQuickBallFlickToSelect() && (isFlicking || (isInward && !isVerticalEdge))) {
-                        if (!isFlicking) {
-                            isFlicking = true
-                            gestureDetector.cleanup()
-                            listener?.onFlickStart()
-                        }
+                if (dist > touchSlop * 1.25f) {
+                    val inwardDx = if (onRight) -dx else dx
+                    val isHorizontalInward = inwardDx > touchSlop * 1.0f && inwardDx > abs(dy) * 0.9f
+                    if (settings.isQuickBallFlickToSelect() && isHorizontalInward) {
+                        isFlicking = true
+                        gestureDetector.cleanup()
+                        listener?.onFlickStart()
                         listener?.onFlickMove(event.rawX, event.rawY)
                         return true
                     }
@@ -394,6 +155,7 @@ class SideKickView @JvmOverloads constructor(
             }
 
             MotionEvent.ACTION_UP -> {
+                animatePress(pressed = false)
                 if (isFlicking) {
                     isFlicking = false
                     listener?.onFlickEnd()
@@ -402,6 +164,7 @@ class SideKickView @JvmOverloads constructor(
             }
 
             MotionEvent.ACTION_CANCEL -> {
+                animatePress(pressed = false)
                 if (isFlicking) {
                     isFlicking = false
                     listener?.onFlickEnd()
@@ -411,6 +174,21 @@ class SideKickView @JvmOverloads constructor(
         }
 
         return gestureDetector.onTouchEvent(event) || super.onTouchEvent(event)
+    }
+
+    private fun animatePress(pressed: Boolean) {
+        val target = if (pressed) 1f else 0f
+        if (pressProgress == target) return
+        pressAnimator?.cancel()
+        pressAnimator = ValueAnimator.ofFloat(pressProgress, target).apply {
+            duration = if (pressed) 110L else 180L
+            interpolator = DecelerateInterpolator()
+            addUpdateListener { anim ->
+                pressProgress = anim.animatedValue as Float
+                invalidate()
+            }
+            start()
+        }
     }
 
     fun updateGestureExclusion() {
@@ -425,6 +203,9 @@ class SideKickView @JvmOverloads constructor(
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
+        pressAnimator?.cancel()
+        pressAnimator = null
+        pressProgress = 0f
         isFlicking = false
         gestureDetector.cleanup()
     }

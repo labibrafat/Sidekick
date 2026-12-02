@@ -1,11 +1,4 @@
-/*
- * Copyright (c) 2026 sameerasw.com
- * License: MIT License
- *
- * Feature Module: UI Module
- * File: ConfigSliderItem.kt
- * Description: UI layout element for ConfigSliderItem.kt.
- */
+// Copyright (c) 2026 sameerasw.com - MIT License
 
 package com.labibrafat.sidekick.ui.components.sliders
 
@@ -19,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,7 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.width
@@ -49,10 +43,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.labibrafat.sidekick.R
-import com.labibrafat.sidekick.ui.components.menus.SegmentedDropdownMenu
+import com.labibrafat.sidekick.ui.core.containers.RoundedCardContainer
 import com.labibrafat.sidekick.utils.HapticUtil
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.util.Locale
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -146,21 +142,26 @@ fun ConfigSliderItem(
             }
 
             if (showValueEntry) {
-                SegmentedDropdownMenu(
+                DropdownMenu(
                     expanded = showValueEntry,
                     onDismissRequest = { showValueEntry = false },
+                    containerColor = Color.Transparent,
+                    tonalElevation = 0.dp,
+                    shadowElevation = 0.dp,
                 ) {
-                    SliderValueEntry(
-                        value = value,
-                        valueRange = valueRange,
-                        decimals = decimals,
-                        onSubmit = { entered ->
-                            showValueEntry = false
-                            HapticUtil.performVirtualKeyHaptic(view)
-                            onValueChange(entered.coerceIn(valueRange))
-                            onValueChangeFinished?.invoke()
-                        },
-                    )
+                    RoundedCardContainer(cornerRadius = 16.dp, spacing = 2.dp) {
+                        SliderValueEntry(
+                            value = value,
+                            valueRange = valueRange,
+                            decimals = decimals,
+                            onSubmit = { entered ->
+                                showValueEntry = false
+                                HapticUtil.performVirtualKeyHaptic(view)
+                                onValueChange(entered.coerceIn(valueRange))
+                                onValueChangeFinished?.invoke()
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -169,36 +170,45 @@ fun ConfigSliderItem(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val scale = if (decimals) 2 else 0
+            val canDecrease = enabled && value > valueRange.start + 1e-4f
+            val canIncrease = enabled && value < valueRange.endInclusive - 1e-4f
+
             IconButton(
                 onClick = {
                     HapticUtil.performVirtualKeyHaptic(view)
                     val newValue =
-                        (
-                            BigDecimal
-                                .valueOf(value.toDouble())
-                                .subtract(BigDecimal.valueOf(increment.toDouble()))
-                                .setScale(2, RoundingMode.HALF_UP)
-                        ).toFloat()
+                        BigDecimal
+                            .valueOf(value.toDouble())
+                            .subtract(BigDecimal.valueOf(increment.toDouble()))
+                            .setScale(scale, RoundingMode.HALF_UP)
+                            .toFloat()
                     onValueChange(newValue.coerceIn(valueRange))
                     onValueChangeFinished?.invoke()
                 },
                 modifier = Modifier.padding(end = 4.dp),
-                enabled = enabled,
+                enabled = canDecrease,
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.rounded_remove_24),
-                    contentDescription = "Decrease",
-                    tint = MaterialTheme.colorScheme.primary,
+                    contentDescription = stringResource(R.string.slider_decrease),
+                    tint = if (canDecrease) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                 )
             }
 
             Slider(
                 value = value,
-                onValueChange = {
-                    if (it != value) {
+                onValueChange = { raw ->
+                    val rounded =
+                        BigDecimal
+                            .valueOf(raw.toDouble())
+                            .setScale(scale, RoundingMode.HALF_UP)
+                            .toFloat()
+                            .coerceIn(valueRange)
+                    if (rounded != value) {
                         HapticUtil.performSliderHaptic(view)
                     }
-                    onValueChange(it)
+                    onValueChange(rounded)
                 },
                 valueRange = valueRange,
                 steps = steps,
@@ -211,22 +221,21 @@ fun ConfigSliderItem(
                 onClick = {
                     HapticUtil.performVirtualKeyHaptic(view)
                     val newValue =
-                        (
-                            BigDecimal
-                                .valueOf(value.toDouble())
-                                .add(BigDecimal.valueOf(increment.toDouble()))
-                                .setScale(2, RoundingMode.HALF_UP)
-                        ).toFloat()
+                        BigDecimal
+                            .valueOf(value.toDouble())
+                            .add(BigDecimal.valueOf(increment.toDouble()))
+                            .setScale(scale, RoundingMode.HALF_UP)
+                            .toFloat()
                     onValueChange(newValue.coerceIn(valueRange))
                     onValueChangeFinished?.invoke()
                 },
                 modifier = Modifier.padding(start = 4.dp),
-                enabled = enabled,
+                enabled = canIncrease,
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.rounded_add_24),
-                    contentDescription = "Increase",
-                    tint = MaterialTheme.colorScheme.primary,
+                    contentDescription = stringResource(R.string.slider_increase),
+                    tint = if (canIncrease) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                 )
             }
         }
@@ -241,13 +250,31 @@ private fun SliderValueEntry(
     onSubmit: (Float) -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
+    val minLabel = remember(valueRange, decimals) {
+        if (decimals) String.format(Locale.getDefault(), "%.1f", valueRange.start) else valueRange.start.roundToInt().toString()
+    }
+    val maxLabel = remember(valueRange, decimals) {
+        if (decimals) String.format(Locale.getDefault(), "%.1f", valueRange.endInclusive) else valueRange.endInclusive.roundToInt().toString()
+    }
     var text by remember {
-        val start = if (decimals) value.toString() else value.toInt().toString()
+        val start =
+            if (decimals) {
+                BigDecimal.valueOf(value.toDouble()).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
+            } else {
+                value.roundToInt().toString()
+            }
         mutableStateOf(TextFieldValue(start, TextRange(0, start.length)))
     }
+    var isInvalid by remember { mutableStateOf(false) }
 
     fun submit() {
-        text.text.trim().replace(',', '.').toFloatOrNull()?.let(onSubmit)
+        val parsed = text.text.trim().replace(',', '.').toFloatOrNull()
+        if (parsed != null && parsed >= valueRange.start - 1e-4f && parsed <= valueRange.endInclusive + 1e-4f) {
+            isInvalid = false
+            onSubmit(parsed.coerceIn(valueRange))
+        } else {
+            isInvalid = true
+        }
     }
 
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
@@ -264,16 +291,22 @@ private fun SliderValueEntry(
                 value = text,
                 onValueChange = { input ->
                     val allowed = input.text.filter { it.isDigit() || it == '-' || (decimals && (it == '.' || it == ',')) }
-                    text = input.copy(text = allowed)
+                    isInvalid = false
+                    text = if (allowed == input.text) {
+                        input
+                    } else {
+                        TextFieldValue(allowed, TextRange(allowed.length))
+                    }
                 },
                 singleLine = true,
+                isError = isInvalid,
                 label = { Text(stringResource(R.string.slider_value_label)) },
                 supportingText = {
                     Text(
-                        if (decimals) {
-                            "${valueRange.start} - ${valueRange.endInclusive}"
+                        if (isInvalid) {
+                            stringResource(R.string.slider_value_invalid, minLabel, maxLabel)
                         } else {
-                            "${valueRange.start.toInt()} - ${valueRange.endInclusive.toInt()}"
+                            "$minLabel - $maxLabel"
                         },
                     )
                 },
@@ -289,7 +322,7 @@ private fun SliderValueEntry(
             IconButton(onClick = { submit() }, modifier = Modifier.padding(start = 4.dp)) {
                 Icon(
                     painter = painterResource(id = R.drawable.rounded_check_24),
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.slider_apply),
                     tint = MaterialTheme.colorScheme.primary,
                 )
             }

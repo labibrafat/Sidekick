@@ -1,0 +1,5 @@
+- Added custom HSV color studio modal with live theme and edge pill previews
+- Added 11 sculpted edge pill styles, 10 ball shapes, 8 shortcut styles, 5 icon packs, and 20 connectors
+- Decoupled edge pill color and opacity from idle ball opacity
+- Fixed app launcher shortcuts, action HUD stability, hub scroll retention, keyboard lift, and lock ball position
+- Hardened F-Droid/IzzyOnDroid build reproducibility and pruned unused code

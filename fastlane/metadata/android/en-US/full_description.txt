@@ -3,7 +3,7 @@ Sidekick is a 100% offline, Material 3 floating assistive touch dock and radial 
 Key Features:
 - Dual Interaction Modes: Click-to-Select (tap to expand radial shortcuts, tap center X to collapse, or hold X to drag & reposition) and Flick-to-Select (swipe outward in one motion).
 - Up to 9 Reorderable Shortcuts: Back, Home, Recents, Lock Screen, Screenshot, Split Screen, Notifications, Quick Settings, Flashlight, Sound/DND modes, Media Controls, Auto-Brightness, and App Launchers.
-- Material 3 & Pitch Black Styling: Light, Dark, System, Material You Wallpaper Accent, true #000000 Pitch Black AMOLED, 57 preset overlay themes, 15 connector styles, and custom pill/ball shapes.
+- Material 3 & Pitch Black Styling: Light, Dark, System, Material You Wallpaper Accent, true #000000 Pitch Black AMOLED, 85 preset overlay themes, a custom HSV color picker, independent high-contrast/custom edge pill colors, 10 ball shapes, 8 shortcut display styles, 5 system icon packs, and 20 connector styles.
 - Tuned Haptics & Keyboard Awareness: Distinct Light/Medium/Strong haptics, hover detents, configurable launch haptics, and automatic upward lift above open keyboards.
 - 100% Offline & Private: Zero INTERNET permission, zero analytics, zero tracking.
 

@@ -1,11 +1,4 @@
-/*
- * Copyright (c) 2026 sameerasw.com
- * License: MIT License
- *
- * Feature Module: Quick Ball Gestures
- * File: GestureDetector.kt
- * Description: Recognizes single tap, double tap, triple tap, long press, and vertical swipe gestures.
- */
+// Copyright (c) 2026 sameerasw.com - MIT License
 
 package com.labibrafat.sidekick.ui.features.system.quickball
 
@@ -51,6 +44,9 @@ internal class QuickBallGestureState(
     private val nowMs: () -> Long,
     private val listenerProvider: () -> GestureListener?,
     private val isGestureEnabled: () -> Boolean,
+    private val hasMultiTapGestures: () -> Boolean = { true },
+    private val hasDoubleTap: (() -> Boolean)? = null,
+    private val hasTripleTap: (() -> Boolean)? = null,
 ) {
     private var startX = 0f
     private var startY = 0f
@@ -58,7 +54,11 @@ internal class QuickBallGestureState(
     private var lastUpTime = 0L
     private var isSwipeTriggered = false
     private var isLongPressTriggered = false
+    private var hasExceededTapSlop = false
     private var tapCount = 0
+
+    private val doubleTapEnabled get() = hasDoubleTap?.invoke() ?: hasMultiTapGestures()
+    private val tripleTapEnabled get() = hasTripleTap?.invoke() ?: hasMultiTapGestures()
 
     private val tapRunnable =
         Runnable {
@@ -67,7 +67,7 @@ internal class QuickBallGestureState(
             val listener = listenerProvider()
             when (count) {
                 1 -> listener?.onSingleTap()
-                2 -> listener?.onDoubleTap()
+                2 -> if (doubleTapEnabled) listener?.onDoubleTap() else listener?.onSingleTap()
             }
         }
 
@@ -85,11 +85,25 @@ internal class QuickBallGestureState(
             return when (actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     cleanup()
+                    startX = rawX
+                    startY = rawY
+                    hasExceededTapSlop = false
                     listener?.onTouchDown()
                     true
                 }
+                MotionEvent.ACTION_MOVE -> {
+                    if (hypot(rawX - startX, rawY - startY) > touchSlop) {
+                        hasExceededTapSlop = true
+                    }
+                    true
+                }
                 MotionEvent.ACTION_UP -> {
-                    listener?.onSingleTap()
+                    if (!hasExceededTapSlop) {
+                        listener?.onSingleTap()
+                    } else {
+                        listener?.onTouchCancel()
+                    }
+                    hasExceededTapSlop = false
                     true
                 }
                 MotionEvent.ACTION_CANCEL -> {
@@ -104,8 +118,6 @@ internal class QuickBallGestureState(
         val now = nowMs()
         when (actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                // Cancel any pending single/double-tap callback so holding a rapid follow-up
-                // press doesn't emit a stale tap mid-gesture.
                 scheduler.cancelTap(tapRunnable)
                 scheduler.cancelLongPress(longPressRunnable)
                 if (tapCount > 0 && now - lastUpTime > tapTimeoutMs) {
@@ -117,6 +129,7 @@ internal class QuickBallGestureState(
                 downTime = now
                 isSwipeTriggered = false
                 isLongPressTriggered = false
+                hasExceededTapSlop = false
                 scheduler.scheduleLongPress(longPressTimeoutMs, longPressRunnable)
                 return true
             }
@@ -128,10 +141,11 @@ internal class QuickBallGestureState(
                 val dy = rawY - startY
 
                 if (hypot(dx, dy) > touchSlop) {
+                    hasExceededTapSlop = true
                     scheduler.cancelLongPress(longPressRunnable)
                 }
 
-                if (abs(dy) > swipeThreshold && abs(dy) > abs(dx) * 1.8f) {
+                if (abs(dy) > swipeThreshold && abs(dy) > abs(dx) * 1.5f) {
                     isSwipeTriggered = true
                     scheduler.cancelLongPress(longPressRunnable)
                     scheduler.cancelTap(tapRunnable)
@@ -148,24 +162,42 @@ internal class QuickBallGestureState(
 
             MotionEvent.ACTION_UP -> {
                 scheduler.cancelLongPress(longPressRunnable)
-                if (!isSwipeTriggered && !isLongPressTriggered) {
+                if (!isSwipeTriggered && !isLongPressTriggered && !hasExceededTapSlop) {
                     val duration = now - downTime
                     if (duration < longPressTimeoutMs) {
                         tapCount++
                         scheduler.cancelTap(tapRunnable)
-                        if (tapCount >= 3) {
-                            tapCount = 0
-                            listener?.onTripleTap()
-                        } else {
-                            lastUpTime = now
-                            scheduler.scheduleTap(tapTimeoutMs, tapRunnable)
+                        when {
+                            tapCount == 1 && !doubleTapEnabled && !tripleTapEnabled -> {
+                                tapCount = 0
+                                listener?.onSingleTap()
+                            }
+                            tapCount == 2 && !tripleTapEnabled -> {
+                                tapCount = 0
+                                if (doubleTapEnabled) listener?.onDoubleTap() else listener?.onSingleTap()
+                            }
+                            tapCount >= 3 -> {
+                                tapCount = 0
+                                when {
+                                    tripleTapEnabled -> listener?.onTripleTap()
+                                    doubleTapEnabled -> listener?.onDoubleTap()
+                                    else -> listener?.onSingleTap()
+                                }
+                            }
+                            else -> {
+                                lastUpTime = now
+                                scheduler.scheduleTap(tapTimeoutMs, tapRunnable)
+                            }
                         }
                     } else {
                         tapCount = 0
                     }
+                } else {
+                    tapCount = 0
                 }
                 isSwipeTriggered = false
                 isLongPressTriggered = false
+                hasExceededTapSlop = false
                 return true
             }
 
@@ -184,6 +216,7 @@ internal class QuickBallGestureState(
         tapCount = 0
         isSwipeTriggered = false
         isLongPressTriggered = false
+        hasExceededTapSlop = false
     }
 }
 
@@ -191,6 +224,9 @@ class QuickBallGestureDetector(
     context: Context,
     var listener: GestureListener? = null,
     var isGestureEnabled: () -> Boolean = { true },
+    var hasMultiTapGestures: () -> Boolean = { true },
+    var hasDoubleTap: (() -> Boolean)? = null,
+    var hasTripleTap: (() -> Boolean)? = null,
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private val state =
@@ -224,6 +260,9 @@ class QuickBallGestureDetector(
             nowMs = SystemClock::uptimeMillis,
             listenerProvider = { listener },
             isGestureEnabled = { isGestureEnabled() },
+            hasMultiTapGestures = { hasMultiTapGestures() },
+            hasDoubleTap = { hasDoubleTap?.invoke() ?: hasMultiTapGestures() },
+            hasTripleTap = { hasTripleTap?.invoke() ?: hasMultiTapGestures() },
         )
 
     fun onTouchEvent(event: MotionEvent): Boolean =

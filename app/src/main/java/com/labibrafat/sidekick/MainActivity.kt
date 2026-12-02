@@ -16,9 +16,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -27,7 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,9 +85,9 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                var activeSubMenu by remember { mutableStateOf<QuickBallSubMenu?>(null) }
-                var showThemeSheet by remember { mutableStateOf(false) }
-                var showAboutSheet by remember { mutableStateOf(false) }
+                var activeSubMenu by rememberSaveable { mutableStateOf<QuickBallSubMenu?>(null) }
+                var showThemeSheet by rememberSaveable { mutableStateOf(false) }
+                var showAboutSheet by rememberSaveable { mutableStateOf(false) }
 
                 if (showAboutSheet) {
                     AboutBottomSheet(
@@ -99,6 +102,7 @@ class MainActivity : ComponentActivity() {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .verticalScroll(rememberScrollState())
                                 .padding(horizontal = 20.dp, vertical = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
@@ -110,7 +114,7 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier.padding(horizontal = 4.dp),
                             )
 
-                            RoundedCardContainer {
+                            RoundedCardContainer(containerColor = MaterialTheme.colorScheme.surfaceBright) {
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -180,7 +184,8 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier
                         .fillMaxSize()
                         .background(MaterialTheme.colorScheme.surfaceContainer)
-                        .statusBarsPadding(),
+                        .statusBarsPadding()
+                        .navigationBarsPadding(),
                 ) {
                     // Persistent Top Navigation Bar
                     Row(

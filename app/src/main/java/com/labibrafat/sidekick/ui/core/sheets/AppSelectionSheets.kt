@@ -1,11 +1,4 @@
-/*
- * Copyright (c) 2026 sameerasw.com
- * License: MIT License
- *
- * Feature Module: UI Feature - Apps
- * File: AppSelectionSheets.kt
- * Description: UI component and settings composable for Apps feature domain.
- */
+// Copyright (c) 2026 sameerasw.com - MIT License
 
 package com.labibrafat.sidekick.ui.core.sheets
 
@@ -54,7 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.labibrafat.sidekick.R
 import com.labibrafat.sidekick.domain.model.AppSelection
-import com.labibrafat.sidekick.domain.model.NotificationApp
+import com.labibrafat.sidekick.domain.model.InstalledAppInfo
 import com.labibrafat.sidekick.ui.core.cards.AppToggleItem
 import com.labibrafat.sidekick.utils.AppUtil
 import com.labibrafat.sidekick.utils.HapticUtil
@@ -81,7 +74,7 @@ fun AppSelectionSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val view = LocalView.current
     var searchQuery by remember { mutableStateOf("") }
-    var selectedApps by remember { mutableStateOf<List<NotificationApp>>(emptyList()) }
+    var selectedApps by remember { mutableStateOf<List<InstalledAppInfo>>(emptyList()) }
     var isLoadingApps by remember { mutableStateOf(true) }
     var showSystemApps by remember { mutableStateOf(!hideSystemAppsByDefault) }
     var initialEnabledPackageNames by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -144,7 +137,7 @@ fun AppSelectionSheet(
                 val isRestricted = it.packageName in restrictedPackages && !it.isEnabled
                 matchesSearch && isVisible && !isExcluded && !isRestricted
             }.sortedWith(
-                compareByDescending<NotificationApp> {
+                compareByDescending<InstalledAppInfo> {
                     initialEnabledPackageNames.contains(
                         it.packageName,
                     )
@@ -198,6 +191,7 @@ fun AppSelectionSheet(
                         shape = RoundedCornerShape(12.dp),
                     )
                     if (showInvertSelection) androidx.compose.material3.IconButton(
+                        enabled = !isLoadingApps && selectedApps.isNotEmpty(),
                         onClick = {
                             HapticUtil.performVirtualKeyHaptic(view)
                             val updatedList =
@@ -321,7 +315,7 @@ fun AppSelectionSheet(
 @Composable
 fun SingleAppSelectionSheet(
     onDismissRequest: () -> Unit,
-    onAppSelected: (NotificationApp) -> Unit,
+    onAppSelected: (InstalledAppInfo) -> Unit,
     includeSelf: Boolean = false,
     context: Context = LocalContext.current,
     includeSystemApps: Boolean = true,
@@ -329,16 +323,15 @@ fun SingleAppSelectionSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val view = LocalView.current
     var searchQuery by remember { mutableStateOf("") }
-    var apps by remember { mutableStateOf<List<NotificationApp>>(emptyList()) }
+    var apps by remember { mutableStateOf<List<InstalledAppInfo>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
         isLoading = true
         withContext(Dispatchers.IO) {
             try {
-                // Get only user/downloaded apps
                 val installedApps =
-                    AppUtil.getInstalledApps(context, includeSelf).filter { includeSystemApps || !it.isSystemApp }
+                    AppUtil.getLaunchableApps(context, includeSelf).filter { includeSystemApps || !it.isSystemApp }
                 withContext(Dispatchers.Main) {
                     apps = installedApps
                 }

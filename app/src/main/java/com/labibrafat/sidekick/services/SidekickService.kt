@@ -1,17 +1,11 @@
-/*
- * Copyright (c) 2026 sameerasw.com / Labib Rafat
- * License: MIT License
- *
- * Feature Module: Background Services
- * File: SidekickService.kt
- * Description: Accessibility service hosting the Quick Ball overlay handler and gesture coordinator.
- */
+// Copyright (c) 2026 sameerasw.com / Labib Rafat - MIT License
 
 package com.labibrafat.sidekick.services
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -20,24 +14,30 @@ import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.core.content.ContextCompat
+import com.labibrafat.sidekick.data.repository.SettingsRepository
 import com.labibrafat.sidekick.services.handlers.SidekickHandler
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.concurrent.atomic.AtomicBoolean
 
 class SidekickService : AccessibilityService() {
 
+    private val settings by lazy { SettingsRepository(this) }
     private val sidekickHandler by lazy { SidekickHandler(this) }
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val isResolvingPackage = AtomicBoolean(false)
+    private val packageResolutionEpoch = AtomicLong(0L)
+    private var packageResolutionJob: Job? = null
     private var screenReceiver: BroadcastReceiver? = null
 
     private val unlockRecheckRunnable = Runnable {
@@ -107,6 +107,9 @@ class SidekickService : AccessibilityService() {
             private set
 
         @Volatile
+        private var pendingTargetOn: Boolean? = null
+
+        @Volatile
         internal var torchCameraId: String? = resolveTorchCameraId()
             private set
 
@@ -118,11 +121,14 @@ class SidekickService : AccessibilityService() {
                     onChanged = { cameraId, enabled ->
                         if (cameraId == torchCameraId) {
                             isTorchOn = enabled
+                            pendingTargetOn = null
                         }
                     },
                     onUnavailable = { cameraId ->
                         if (cameraId == torchCameraId) {
                             isTorchOn = false
+                            pendingTargetOn = null
+                            torchCameraId = null
                         }
                     },
                 )
@@ -152,14 +158,19 @@ class SidekickService : AccessibilityService() {
 
         fun setTorch(enabled: Boolean): Boolean {
             val cameraId = torchCameraId ?: resolveTorchCameraId()?.also { torchCameraId = it } ?: return false
-            return runCatching {
+            pendingTargetOn = enabled
+            val succeeded = runCatching {
                 gateway.setTorchMode(cameraId, enabled)
                 true
             }.getOrDefault(false)
+            if (!succeeded) {
+                pendingTargetOn = null
+            }
+            return succeeded
         }
 
         fun toggleFlashlight(): Boolean? {
-            val target = !isTorchOn
+            val target = !(pendingTargetOn ?: isTorchOn)
             return if (setTorch(target)) target else null
         }
     }
@@ -204,48 +215,93 @@ class SidekickService : AccessibilityService() {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_USER_PRESENT)
         }
-        ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
+        ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         screenReceiver = receiver
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
-
-        val trustsEventPackage = event.eventType != AccessibilityEvent.TYPE_WINDOWS_CHANGED
-        val detectedPackage = if (trustsEventPackage) event.packageName?.toString() else null
-        if (detectedPackage == null || detectedPackage == "android") {
-            resolveActivePackageAsync()
-        } else if (detectedPackage != packageName) {
-            sidekickHandler.onForegroundPackage(detectedPackage)
+        if (!settings.isQuickBallEnabled()) {
+            sidekickHandler.updateState()
+            return
         }
 
-        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
-            event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED
+        val eventType = event.eventType
+        val candidatePackage =
+            if (eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+                event.packageName?.toString()
+            } else {
+                null
+            }
+        if (candidatePackage == null || isTransientSystemPackage(candidatePackage)) {
+            resolveActivePackageAsync()
+        } else {
+            packageResolutionEpoch.incrementAndGet()
+            packageResolutionJob?.cancel()
+            sidekickHandler.onForegroundPackage(candidatePackage)
+        }
+
+        if (eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
+            eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED
         ) {
             sidekickHandler.onWindowsChanged()
         }
     }
 
+    private fun isTransientSystemPackage(pkg: String): Boolean {
+        if (pkg == "android" || pkg == "com.android.systemui") return true
+        val imePkg = runCatching {
+            val imeId = Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
+            imeId?.let { ComponentName.unflattenFromString(it)?.packageName }
+        }.getOrNull()
+        return pkg == imePkg
+    }
+
+    private fun extractPackageNameSafely(nodeProvider: () -> AccessibilityNodeInfo?): String? {
+        var node: AccessibilityNodeInfo? = null
+        return try {
+            node = nodeProvider()
+            node?.packageName?.toString()
+        } catch (_: Exception) {
+            null
+        } finally {
+            @Suppress("DEPRECATION")
+            runCatching { node?.recycle() }
+        }
+    }
+
     private fun resolveActivePackageAsync() {
-        if (!isResolvingPackage.compareAndSet(false, true)) return
-        serviceScope.launch {
-            try {
-                val activePkg = withContext(Dispatchers.Default) {
-                    try {
-                        windows
-                            ?.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.isFocused }
-                            ?.root?.packageName?.toString()
-                            ?: rootInActiveWindow?.packageName?.toString()
-                            ?: windows?.firstOrNull { it.isFocused }?.root?.packageName?.toString()
-                    } catch (_: Exception) {
-                        null
+        val requestEpoch = packageResolutionEpoch.incrementAndGet()
+        packageResolutionJob?.cancel()
+        packageResolutionJob = serviceScope.launch {
+            val activePkg = withContext(Dispatchers.Default) {
+                try {
+                    val windowList = windows
+                    val focusedAppWindow =
+                        windowList?.firstOrNull {
+                            it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.isFocused
+                        }
+                    val focusedAppPkg = focusedAppWindow?.let { w -> extractPackageNameSafely { w.root } }
+                    if (!focusedAppPkg.isNullOrBlank()) {
+                        focusedAppPkg
+                    } else {
+                        val activeRootPkg = extractPackageNameSafely { rootInActiveWindow }
+                        if (!activeRootPkg.isNullOrBlank() && activeRootPkg != "com.android.systemui") {
+                            activeRootPkg
+                        } else {
+                            windowList?.firstOrNull {
+                                it.type == AccessibilityWindowInfo.TYPE_APPLICATION
+                            }?.let { w ->
+                                extractPackageNameSafely { w.root }
+                            }
+                        }
                     }
+                } catch (_: Exception) {
+                    null
                 }
-                if (!activePkg.isNullOrBlank() && activePkg != packageName) {
-                    sidekickHandler.onForegroundPackage(activePkg)
-                }
-            } finally {
-                isResolvingPackage.set(false)
+            }
+            if (requestEpoch == packageResolutionEpoch.get() && !activePkg.isNullOrBlank()) {
+                sidekickHandler.onForegroundPackage(activePkg)
             }
         }
     }
@@ -255,6 +311,13 @@ class SidekickService : AccessibilityService() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         sidekickHandler.onConfigurationChanged(newConfig)
+    }
+
+    override fun onUnbind(intent: Intent?): Boolean {
+        if (instance === this) {
+            instance = null
+        }
+        return super.onUnbind(intent)
     }
 
     override fun onDestroy() {

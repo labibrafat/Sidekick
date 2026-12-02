@@ -1,11 +1,4 @@
-/*
- * Copyright (c) 2026 sameerasw.com
- * License: MIT License
- *
- * Feature Module: Quick Ball Radial Menus
- * File: QuickBallTheme.kt
- * Description: Theming models, preset themes (57 palettes), ball visual styles, and color resolvers for Quick Ball.
- */
+// Copyright (c) 2026 sameerasw.com - MIT License
 
 package com.labibrafat.sidekick.ui.features.system.quickball
 
@@ -22,6 +15,9 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.toArgb
 import com.labibrafat.sidekick.R
 import com.labibrafat.sidekick.data.repository.SettingsRepository
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 @Keep
@@ -38,12 +34,30 @@ enum class QuickBallColorMode(@field:StringRes val titleRes: Int) {
 }
 
 @Keep
+enum class QuickBallPillColorMode(@field:StringRes val titleRes: Int) {
+    MATCH_THEME(R.string.quick_ball_pill_color_match),
+    HIGH_CONTRAST(R.string.quick_ball_pill_color_contrast),
+    CUSTOM(R.string.quick_ball_pill_color_custom);
+
+    companion object {
+        fun fromName(name: String?): QuickBallPillColorMode {
+            return entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: MATCH_THEME
+        }
+    }
+}
+
+@Keep
 enum class QuickBallBallStyle(@field:StringRes val titleRes: Int) {
     CLASSIC(R.string.quick_ball_style_classic),
     OUTLINE(R.string.quick_ball_style_outline),
     SQUIRCLE(R.string.quick_ball_style_squircle),
     NEON(R.string.quick_ball_style_neon),
-    MINIMAL(R.string.quick_ball_style_minimal);
+    MINIMAL(R.string.quick_ball_style_minimal),
+    CONCENTRIC(R.string.quick_ball_style_concentric),
+    GLOSS_ORB(R.string.quick_ball_style_gloss),
+    DIAMOND(R.string.quick_ball_style_diamond),
+    HEXAGON(R.string.quick_ball_style_hexagon),
+    DUOTONE_RING(R.string.quick_ball_style_duotone_ring);
 
     companion object {
         fun fromName(name: String?): QuickBallBallStyle {
@@ -58,11 +72,15 @@ enum class QuickBallPillStyle(
     @field:StringRes val descRes: Int,
 ) {
     MIUI_ARC(R.string.quick_ball_pill_style_miui, R.string.quick_ball_pill_style_miui_desc),
-    IOS_CAPSULE(R.string.quick_ball_pill_style_ios, R.string.quick_ball_pill_style_ios_desc),
-    ANDROID_BAR(R.string.quick_ball_pill_style_android, R.string.quick_ball_pill_style_android_desc),
+    HYPEROS_NOTCH(R.string.quick_ball_pill_style_hyperos, R.string.quick_ball_pill_style_hyperos_desc),
     SAMSUNG_EDGE(R.string.quick_ball_pill_style_samsung, R.string.quick_ball_pill_style_samsung_desc),
+    IOS_CAPSULE(R.string.quick_ball_pill_style_ios, R.string.quick_ball_pill_style_ios_desc),
     ONEPLUS_SLIDER(R.string.quick_ball_pill_style_oneplus, R.string.quick_ball_pill_style_oneplus_desc),
     NOTHING_GLYPH(R.string.quick_ball_pill_style_nothing, R.string.quick_ball_pill_style_nothing_desc),
+    CYBER_BLADE(R.string.quick_ball_pill_style_blade, R.string.quick_ball_pill_style_blade_desc),
+    DUAL_WAVE(R.string.quick_ball_pill_style_wave, R.string.quick_ball_pill_style_wave_desc),
+    CRYSTAL_PRISM(R.string.quick_ball_pill_style_prism, R.string.quick_ball_pill_style_prism_desc),
+    ANDROID_BAR(R.string.quick_ball_pill_style_android, R.string.quick_ball_pill_style_android_desc),
     MINIMAL_DOT(R.string.quick_ball_pill_style_dot, R.string.quick_ball_pill_style_dot_desc);
 
     companion object {
@@ -222,75 +240,321 @@ data class QuickBallColors(
     val ballBorderColor: Int,
     val connectorColor: Int,
     val pillColor: Int,
+    val pillBorderColor: Int = AndroidColor.TRANSPARENT,
+    val pillColorMode: QuickBallPillColorMode = QuickBallPillColorMode.MATCH_THEME,
 )
 
 object QuickBallTheme {
 
+    internal fun resolveIsDarkTheme(
+        appThemeMode: String,
+        systemUiMode: Int,
+    ): Boolean =
+        when (appThemeMode.uppercase()) {
+            "LIGHT" -> false
+            "DARK" -> true
+            else -> (systemUiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        }
+
+    internal fun relativeLuminance(argb: Int): Double {
+        fun linearize(channel: Int): Double {
+            val s = channel / 255.0
+            return if (s <= 0.03928) s / 12.92 else ((s + 0.055) / 1.055).pow(2.4)
+        }
+        val r = linearize((argb ushr 16) and 0xFF)
+        val g = linearize((argb ushr 8) and 0xFF)
+        val b = linearize(argb and 0xFF)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+
+    internal fun contrastRatio(
+        foregroundArgb: Int,
+        backgroundArgb: Int,
+    ): Double {
+        val l1 = relativeLuminance(foregroundArgb or 0xFF000000.toInt())
+        val l2 = relativeLuminance(backgroundArgb or 0xFF000000.toInt())
+        return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
+    }
+
+    fun parseHexColorOrNull(hex: String): Int? {
+        val cleaned = hex.trim().removePrefix("#")
+        return when (cleaned.length) {
+            6 -> cleaned.toLongOrNull(16)?.let { (0xFF000000L or it).toInt() }
+            8 -> cleaned.toLongOrNull(16)?.toInt()
+            else -> null
+        }
+    }
+
+    fun formatHexRgb(argb: Int): String = String.format("#%06X", argb and 0xFFFFFF)
+
+    fun hsvToArgb(
+        hue: Float,
+        saturation: Float,
+        value: Float,
+    ): Int {
+        val h = ((hue % 360f) + 360f) % 360f
+        val s = saturation.coerceIn(0f, 1f)
+        val v = value.coerceIn(0f, 1f)
+        val c = v * s
+        val x = c * (1f - kotlin.math.abs((h / 60f) % 2f - 1f))
+        val m = v - c
+        val (rf, gf, bf) =
+            when {
+                h < 60f -> Triple(c, x, 0f)
+                h < 120f -> Triple(x, c, 0f)
+                h < 180f -> Triple(0f, c, x)
+                h < 240f -> Triple(0f, x, c)
+                h < 300f -> Triple(x, 0f, c)
+                else -> Triple(c, 0f, x)
+            }
+        val r = ((rf + m) * 255f).roundToInt().coerceIn(0, 255)
+        val g = ((gf + m) * 255f).roundToInt().coerceIn(0, 255)
+        val b = ((bf + m) * 255f).roundToInt().coerceIn(0, 255)
+        return (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+    }
+
+    fun argbToHsv(argb: Int): Triple<Float, Float, Float> {
+        val r = ((argb ushr 16) and 0xFF) / 255f
+        val g = ((argb ushr 8) and 0xFF) / 255f
+        val b = (argb and 0xFF) / 255f
+        val maxC = max(r, max(g, b))
+        val minC = min(r, min(g, b))
+        val delta = maxC - minC
+        val hue =
+            when {
+                delta < 1e-5f -> 0f
+                maxC == r -> 60f * (((g - b) / delta) % 6f)
+                maxC == g -> 60f * (((b - r) / delta) + 2f)
+                else -> 60f * (((r - g) / delta) + 4f)
+            }.let { if (it < 0f) it + 360f else it }
+        val sat = if (maxC <= 1e-5f) 0f else delta / maxC
+        return Triple(hue, sat, maxC)
+    }
+
+    internal fun resolvePillColors(
+        basePillColor: Int,
+        pillColorMode: QuickBallPillColorMode,
+        pillCustomHex: String,
+        isDark: Boolean,
+        isBorderEnabled: Boolean,
+        baseBorderColor: Int,
+    ): Pair<Int, Int> {
+        return when (pillColorMode) {
+            QuickBallPillColorMode.MATCH_THEME -> {
+                val border = if (isBorderEnabled) baseBorderColor else AndroidColor.TRANSPARENT
+                basePillColor to border
+            }
+
+            QuickBallPillColorMode.HIGH_CONTRAST -> {
+                val core = if (isDark) 0xFFFFFFFF.toInt() else 0xFF14161B.toInt()
+                val rim = if (isDark) 0xCC000000.toInt() else 0xCCFFFFFF.toInt()
+                core to rim
+            }
+
+            QuickBallPillColorMode.CUSTOM -> {
+                val parsed = parseHexColorOrNull(pillCustomHex) ?: basePillColor
+                val border = if (isBorderEnabled) {
+                    (contrastingOnColor(parsed) and 0x00FFFFFF) or (0x99 shl 24)
+                } else {
+                    (contrastingOnColor(parsed) and 0x00FFFFFF) or (0x55 shl 24)
+                }
+                parsed to border
+            }
+        }
+    }
+
+    fun blendArgb(
+        color1: Int,
+        color2: Int,
+        ratio: Float,
+    ): Int {
+        val inv = 1f - ratio
+        val a = (((color1 ushr 24) and 0xFF) * inv + ((color2 ushr 24) and 0xFF) * ratio).roundToInt().coerceIn(0, 255)
+        val r = (((color1 ushr 16) and 0xFF) * inv + ((color2 ushr 16) and 0xFF) * ratio).roundToInt().coerceIn(0, 255)
+        val g = (((color1 ushr 8) and 0xFF) * inv + ((color2 ushr 8) and 0xFF) * ratio).roundToInt().coerceIn(0, 255)
+        val b = ((color1 and 0xFF) * inv + (color2 and 0xFF) * ratio).roundToInt().coerceIn(0, 255)
+        return (a shl 24) or (r shl 16) or (g shl 8) or b
+    }
+
+    internal fun contrastingOnColor(bgArgb: Int): Int {
+        val opaqueBg = bgArgb or 0xFF000000.toInt()
+        return if (relativeLuminance(opaqueBg) > 0.18) {
+            0xFF1C1B1F.toInt()
+        } else {
+            0xFFFFFFFF.toInt()
+        }
+    }
+
+    internal fun ensureContrastForeground(
+        foregroundArgb: Int,
+        backgroundArgb: Int,
+        minContrast: Double = 3.0,
+    ): Int {
+        val opaqueBg = backgroundArgb or 0xFF000000.toInt()
+        val opaqueFg = foregroundArgb or 0xFF000000.toInt()
+        if (contrastRatio(opaqueFg, opaqueBg) >= minContrast) {
+            return opaqueFg
+        }
+        val target = contrastingOnColor(opaqueBg)
+        for (step in 1..10) {
+            val blended = blendArgb(opaqueFg, target, step / 10f)
+            if (contrastRatio(blended, opaqueBg) >= minContrast) {
+                return blended
+            }
+        }
+        return target
+    }
+
+    fun resolveBallFillColor(
+        colors: QuickBallColors,
+        style: QuickBallBallStyle,
+    ): Int =
+        when (style) {
+            QuickBallBallStyle.OUTLINE -> (colors.ballColor and 0x00FFFFFF) or (0x2E shl 24)
+            QuickBallBallStyle.MINIMAL,
+            QuickBallBallStyle.DUOTONE_RING,
+            -> colors.accentColor
+            QuickBallBallStyle.NEON,
+            QuickBallBallStyle.CONCENTRIC,
+            -> blendArgb(colors.surfaceColor or 0xFF000000.toInt(), 0xFF0B0D12.toInt(), 0.35f)
+            else -> colors.ballColor
+        }
+
+    fun resolveBallIconColor(
+        colors: QuickBallColors,
+        style: QuickBallBallStyle,
+    ): Int =
+        when (style) {
+            QuickBallBallStyle.MINIMAL,
+            QuickBallBallStyle.DUOTONE_RING,
+            QuickBallBallStyle.GLOSS_ORB,
+            QuickBallBallStyle.CONCENTRIC,
+            -> contrastingOnColor(resolveBallFillColor(colors, style))
+            QuickBallBallStyle.OUTLINE -> ensureContrastForeground(colors.ballIconColor, colors.surfaceColor, minContrast = 3.0)
+            QuickBallBallStyle.NEON -> ensureContrastForeground(colors.accentColor, resolveBallFillColor(colors, style), minContrast = 3.0)
+            else -> colors.ballIconColor
+        }
+
     fun resolveColors(context: Context, settings: SettingsRepository): QuickBallColors {
-        val isDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val isDark =
+            resolveIsDarkTheme(
+                appThemeMode = settings.getAppThemeMode(),
+                systemUiMode = context.resources.configuration.uiMode,
+            )
+        val useDynamic = settings.isAppDynamicColor()
+        val isPitchBlack = isDark && settings.isAppPitchBlack()
         val mode = QuickBallColorMode.fromName(settings.getQuickBallColorMode())
 
         val isBorderEnabled = settings.isQuickBallBorderEnabled()
 
-        // 1. Resolve dynamic base scheme
-        val dynamicScheme = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        // 1. Resolve app-aware base scheme
+        val dynamicScheme = if (useDynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         } else {
             if (isDark) darkColorScheme() else lightColorScheme()
         }
 
-        if (mode == QuickBallColorMode.DYNAMIC) {
-            val surface = dynamicScheme.surfaceContainerHighest.toArgb()
-            val accent = dynamicScheme.primary.toArgb()
-            val border = if (isBorderEnabled) dynamicScheme.outlineVariant.toArgb() else AndroidColor.TRANSPARENT
-            return QuickBallColors(
-                surfaceColor = surface,
-                accentColor = accent,
-                borderColor = border,
-                contentColor = accent,
-                ballColor = surface,
-                ballIconColor = accent,
-                ballBorderColor = border,
-                connectorColor = accent,
-                pillColor = accent,
-            )
-        }
-
-        if (mode == QuickBallColorMode.PRESET) {
-            val themeName = settings.getQuickBallPresetTheme()
-            val preset = QuickBallPresetTheme.fromName(themeName)
-            val border = if (isBorderEnabled) preset.menuBorderColor else AndroidColor.TRANSPARENT
-            val ballBorder = if (isBorderEnabled) preset.ballBorderColor else AndroidColor.TRANSPARENT
-            return QuickBallColors(
-                surfaceColor = preset.menuColor,
-                accentColor = preset.ballBorderColor,
-                borderColor = border,
-                contentColor = preset.menuIconColor,
-                ballColor = preset.ballColor,
-                ballIconColor = preset.ballIconColor,
-                ballBorderColor = ballBorder,
-                connectorColor = preset.connectorColor,
-                pillColor = preset.pillColor,
-            )
-        }
-
-        // 2. Resolve custom color
-        val customHex = settings.getQuickBallCustomColor()
-        val accent = try {
-            if (customHex.equals("auto", ignoreCase = true)) {
-                dynamicScheme.primary.toArgb()
+        val base =
+            if (mode == QuickBallColorMode.DYNAMIC) {
+                val surface = if (isPitchBlack) {
+                    0xFF0E0E10.toInt()
+                } else {
+                    dynamicScheme.surfaceContainerHighest.toArgb()
+                }
+                val accent = ensureContrastForeground(dynamicScheme.primary.toArgb(), surface, minContrast = 3.2)
+                val border = if (isBorderEnabled) {
+                    if (isPitchBlack) {
+                        (accent and 0x00FFFFFF) or (0x88 shl 24)
+                    } else {
+                        dynamicScheme.outlineVariant.toArgb()
+                    }
+                } else {
+                    AndroidColor.TRANSPARENT
+                }
+                QuickBallColors(
+                    surfaceColor = surface,
+                    accentColor = accent,
+                    borderColor = border,
+                    contentColor = accent,
+                    ballColor = surface,
+                    ballIconColor = accent,
+                    ballBorderColor = border,
+                    connectorColor = accent,
+                    pillColor = accent,
+                )
+            } else if (mode == QuickBallColorMode.PRESET) {
+                val themeName = settings.getQuickBallPresetTheme()
+                val preset = QuickBallPresetTheme.fromName(themeName)
+                val border = if (isBorderEnabled) preset.menuBorderColor else AndroidColor.TRANSPARENT
+                val ballBorder = if (isBorderEnabled) preset.ballBorderColor else AndroidColor.TRANSPARENT
+                val accent = if (AndroidColor.alpha(preset.ballBorderColor) >= 0xF0) {
+                    preset.ballBorderColor
+                } else {
+                    ensureContrastForeground(preset.ballIconColor, preset.menuColor, minContrast = 3.5)
+                }
+                QuickBallColors(
+                    surfaceColor = preset.menuColor,
+                    accentColor = accent,
+                    borderColor = border,
+                    contentColor = preset.menuIconColor,
+                    ballColor = preset.ballColor,
+                    ballIconColor = preset.ballIconColor,
+                    ballBorderColor = ballBorder,
+                    connectorColor = preset.connectorColor,
+                    pillColor = preset.pillColor,
+                )
             } else {
-                AndroidColor.parseColor(customHex)
+                // 2. Resolve custom color
+                val customHex = settings.getQuickBallCustomColor()
+                val rawAccent =
+                    if (customHex.equals("auto", ignoreCase = true)) {
+                        dynamicScheme.primary.toArgb()
+                    } else {
+                        parseHexColorOrNull(customHex) ?: dynamicScheme.primary.toArgb()
+                    }
+                resolveCustomAccentColors(
+                    rawAccent = rawAccent,
+                    isDark = isDark,
+                    isPitchBlack = isPitchBlack,
+                    isBorderEnabled = isBorderEnabled,
+                )
             }
-        } catch (_: Exception) {
-            dynamicScheme.primary.toArgb()
-        }
 
-        val r = AndroidColor.red(accent)
-        val g = AndroidColor.green(accent)
-        val b = AndroidColor.blue(accent)
+        val pillColorMode = QuickBallPillColorMode.fromName(settings.getQuickBallPillColorMode())
+        val (resolvedPillColor, resolvedPillBorder) =
+            resolvePillColors(
+                basePillColor = base.pillColor,
+                pillColorMode = pillColorMode,
+                pillCustomHex = settings.getQuickBallPillCustomColor(),
+                isDark = isDark,
+                isBorderEnabled = isBorderEnabled,
+                baseBorderColor = base.borderColor,
+            )
 
-        val surface = if (isDark) {
+        return base.copy(
+            pillColor = resolvedPillColor,
+            pillBorderColor = resolvedPillBorder,
+            pillColorMode = pillColorMode,
+        )
+    }
+
+    fun resolveCustomAccentColors(
+        rawAccent: Int,
+        isDark: Boolean,
+        isPitchBlack: Boolean,
+        isBorderEnabled: Boolean,
+    ): QuickBallColors {
+        val r = (rawAccent ushr 16) and 0xFF
+        val g = (rawAccent ushr 8) and 0xFF
+        val b = rawAccent and 0xFF
+
+        val surface = if (isPitchBlack) {
+            AndroidColor.rgb(
+                (r * 0.12f).roundToInt(),
+                (g * 0.12f).roundToInt(),
+                (b * 0.12f).roundToInt(),
+            )
+        } else if (isDark) {
             AndroidColor.rgb(
                 (r * 0.18f + 24 * 0.82f).roundToInt(),
                 (g * 0.18f + 24 * 0.82f).roundToInt(),
@@ -304,18 +568,27 @@ object QuickBallTheme {
             )
         }
 
+        val contentForeground = ensureContrastForeground(rawAccent, surface, minContrast = 3.5)
+        val ballIconForeground = contrastingOnColor(rawAccent)
+        val connectorStrokeColor =
+            if (contrastRatio(rawAccent or 0xFF000000.toInt(), surface) >= 2.2) {
+                rawAccent
+            } else {
+                contentForeground
+            }
+
         val border = if (!isBorderEnabled) {
             AndroidColor.TRANSPARENT
         } else if (isDark) {
             AndroidColor.argb(
-                120,
+                140,
                 (r * 0.6f + 200 * 0.4f).roundToInt(),
                 (g * 0.6f + 200 * 0.4f).roundToInt(),
                 (b * 0.6f + 200 * 0.4f).roundToInt(),
             )
         } else {
             AndroidColor.argb(
-                120,
+                140,
                 (r * 0.5f + 80 * 0.5f).roundToInt(),
                 (g * 0.5f + 80 * 0.5f).roundToInt(),
                 (b * 0.5f + 80 * 0.5f).roundToInt(),
@@ -324,14 +597,14 @@ object QuickBallTheme {
 
         return QuickBallColors(
             surfaceColor = surface,
-            accentColor = accent,
+            accentColor = rawAccent,
             borderColor = border,
-            contentColor = accent,
-            ballColor = accent,
-            ballIconColor = if (isDark) AndroidColor.BLACK else AndroidColor.WHITE,
+            contentColor = contentForeground,
+            ballColor = rawAccent,
+            ballIconColor = ballIconForeground,
             ballBorderColor = border,
-            connectorColor = accent,
-            pillColor = accent,
+            connectorColor = connectorStrokeColor,
+            pillColor = connectorStrokeColor,
         )
     }
 }
@@ -346,16 +619,6 @@ enum class QuickBallHapticIntensity(@field:StringRes val titleRes: Int) {
         fun fromName(name: String?): QuickBallHapticIntensity {
             return entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: MEDIUM
         }
-    }
-}
-
-object QuickBallHaptics {
-    fun perform(context: Context, settings: SettingsRepository) {
-        if (!settings.isQuickBallHaptic()) return
-        com.labibrafat.sidekick.utils.IslandHaptics.previewIntensity(
-            context,
-            settings.getQuickBallHapticIntensity(),
-        )
     }
 }
 

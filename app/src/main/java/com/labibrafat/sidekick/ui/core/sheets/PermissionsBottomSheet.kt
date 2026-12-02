@@ -1,11 +1,4 @@
-/*
- * Copyright (c) 2026 sameerasw.com
- * License: MIT License
- *
- * Feature Module: UI Core Components
- * File: PermissionsBottomSheet.kt
- * Description: Reusable core UI component for PermissionsBottomSheet.kt.
- */
+// Copyright (c) 2026 sameerasw.com - MIT License
 
 package com.labibrafat.sidekick.ui.core.sheets
 
@@ -19,6 +12,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -76,7 +71,9 @@ fun PermissionsBottomSheet(
         onDismissRequest = onDismissRequest,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            modifier = Modifier
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
@@ -99,14 +96,14 @@ fun PermissionsBottomSheet(
                         PermissionCard(
                             iconRes = perm.iconRes,
                             title = perm.title,
-                            dependentFeatures = emptyList(),
+                            dependentFeatures = perm.dependentFeatures,
                             actionLabel = perm.actionLabel ?: R.string.perm_action_enable,
                             isGranted = perm.isGranted,
                             onActionClick = { perm.action?.invoke() },
                             secondaryActionLabel = perm.secondaryActionLabel,
                             onSecondaryActionClick = { perm.secondaryAction?.invoke() },
                             instructions = perm.instructions,
-                            description = null,
+                            description = perm.description,
                         )
                     }
                 }
@@ -135,14 +132,14 @@ fun PermissionsBottomSheet(
                             PermissionCard(
                                 iconRes = perm.iconRes,
                                 title = perm.title,
-                                dependentFeatures = emptyList(),
+                                dependentFeatures = perm.dependentFeatures,
                                 actionLabel = perm.actionLabel ?: R.string.perm_action_enable,
                                 isGranted = perm.isGranted,
                                 onActionClick = { perm.action?.invoke() },
                                 secondaryActionLabel = perm.secondaryActionLabel,
                                 onSecondaryActionClick = { perm.secondaryAction?.invoke() },
                                 instructions = perm.instructions,
-                                description = null,
+                                description = perm.description,
                             )
                         }
                     }
